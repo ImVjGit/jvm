@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JVM</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0e1a;--bg2:#111827;--card:rgba(255,255,255,0.04);--card-hover:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.08);--txt:#e2e8f0;--txt2:#94a3b8;--txt3:#64748b;--accent:#06b6d4;--glow:rgba(6,182,212,0.25);--g1:linear-gradient(135deg,#0ea5e9,#06b6d4);--g2:linear-gradient(135deg,#6366f1,#06b6d4);--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:"SF Mono","Fira Code","Cascadia Code",monospace;--w:280px;--r:12px;--rs:8px}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--txt);line-height:1.7;min-height:100vh}
+.skip-link{position:absolute;top:-100%;left:16px;background:var(--accent);color:#000;padding:8px 16px;border-radius:var(--rs);z-index:1000;font-weight:600;text-decoration:none}
+.skip-link:focus{top:16px}
+
+.hdr{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,14,26,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);padding:16px 24px}
+.hdr-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.hdr-title{font-size:1.5rem;font-weight:800;background:var(--g2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap}
+.hdr-sub{font-size:.85rem;color:var(--txt2)}
+@media(max-width:768px){.hdr-sub{display:none}}
+.srch-w{position:relative;margin-left:auto;min-width:200px;flex:1;max-width:360px}
+.srch-i{width:100%;padding:10px 16px 10px 40px;border:1px solid rgba(255,255,255,0.1);border-radius:var(--r);background:rgba(255,255,255,0.05);color:var(--txt);font-size:.9rem;font-family:var(--sans);outline:none;transition:border-color .2s,box-shadow .2s}
+.srch-i:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.srch-i::placeholder{color:var(--txt3)}
+.srch-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--txt3);font-size:1rem;pointer-events:none}
+.pbar{position:absolute;bottom:0;left:0;height:3px;background:var(--g1);width:0%;transition:width .1s linear}
+
+.lay{display:flex;max-width:1400px;margin:0 auto;padding-top:80px;min-height:100vh}
+
+.sb{width:var(--w);min-width:var(--w);position:fixed;top:80px;left:calc((100% - 1400px)/2);bottom:0;overflow-y:auto;padding:24px 16px 32px;background:linear-gradient(180deg,rgba(17,24,39,0.6),transparent);border-right:1px solid rgba(255,255,255,0.05)}
+@media(max-width:1440px){.sb{left:0}}
+@media(max-width:768px){.sb{display:none}}
+.sb-s{margin-bottom:8px}
+.sb-gt{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:none;border:none;color:var(--txt2);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;border-radius:var(--rs);transition:color .2s,background .2s}
+.sb-gt:hover{color:var(--txt);background:rgba(255,255,255,0.04)}
+.ti{font-size:1.2rem;line-height:1}
+.sb-gr{list-style:none;overflow:hidden;max-height:2000px;transition:max-height .3s ease}
+.sb-gr.cd{max-height:0}
+.sb-l{display:block;padding:6px 12px 6px 20px;color:var(--txt3);text-decoration:none;font-size:.85rem;border-left:2px solid transparent;transition:color .2s,border-color .2s,background .2s;border-radius:0 var(--rs) var(--rs) 0;line-height:1.4}
+.sb-l:hover{color:var(--txt);background:rgba(255,255,255,0.03)}
+.sb-l.act{color:var(--accent);border-left-color:var(--accent);background:rgba(6,182,212,0.06)}
+.sb-sub{padding-left:12px}
+.sb-sub .sb-l{font-size:.78rem;padding-left:20px;color:var(--txt3)}
+.sb-lp{margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06)}
+
+.ct{margin-left:var(--w);flex:1;padding:32px 48px 80px;max-width:860px}
+@media(max-width:768px){.ct{margin-left:0;padding:24px 20px 80px}}
+
+.sh{font-size:1.75rem;font-weight:800;margin:48px 0 24px;padding-bottom:12px;border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:12px}
+.bdg{font-size:.65rem;padding:4px 10px;border-radius:20px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.b-basic{background:rgba(6,182,212,0.15);color:var(--accent)}
+.b-med{background:rgba(99,102,241,0.15);color:#818cf8}
+.b-adv{background:rgba(244,63,94,0.15);color:#fb7185}
+
+.c{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:28px;margin-bottom:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .25s ease,box-shadow .25s ease,background .25s ease;opacity:0;transform:translateY(20px)}
+.c.vis{opacity:1;transform:translateY(0)}
+.c:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,0.3);background:var(--card-hover)}
+.c h3{font-size:1.2rem;font-weight:700;margin-bottom:4px;color:var(--txt)}
+.c h3 a{color:inherit;text-decoration:none}
+.c h3 a:hover{color:var(--accent)}
+.c h4{font-size:1rem;font-weight:600;margin:16px 0 8px;color:var(--accent)}
+.c h5{font-size:.9rem;font-weight:600;margin:12px 0 4px;color:var(--txt2)}
+.def{color:var(--txt2);font-style:italic;margin-bottom:8px;font-size:.92rem}
+.exp{color:var(--txt);margin-bottom:12px;font-size:.95rem}
+.exp p{margin-bottom:10px}
+.exp ul,.exp ol{padding-left:24px;margin-bottom:10px}
+.exp li{margin-bottom:4px}
+.analogy{background:rgba(251,191,36,0.06);border-left:3px solid #fbbf24;border-radius:0 var(--rs) var(--rs) 0;padding:12px 16px;margin:12px 0;font-size:.9rem;color:var(--txt2)}
+.analogy strong{color:#fbbf24}
+
+.cw{margin:12px 0;border-radius:var(--rs);overflow:hidden;border:1px solid rgba(255,255,255,0.08)}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.06);font-size:.75rem;color:var(--txt3)}
+.cp{background:none;border:1px solid rgba(255,255,255,0.1);color:var(--txt3);padding:4px 12px;border-radius:4px;cursor:pointer;font-size:.75rem;font-family:var(--sans);transition:color .2s,border-color .2s,background .2s}
+.cp:hover{color:var(--accent);border-color:var(--accent);background:rgba(6,182,212,0.08)}
+.cp.done{color:#22c55e;border-color:#22c55e}
+.cb{background:rgba(0,0,0,0.4);padding:16px;overflow-x:auto;font-family:var(--mono);font-size:.85rem;line-height:1.6;color:#e2e8f0;tab-size:4}
+
+.dia{font-family:var(--mono);font-size:.8rem;line-height:1.4;white-space:pre;color:#818cf8;background:rgba(0,0,0,0.3);padding:16px;border-radius:var(--rs);margin:12px 0;overflow-x:auto}
+
+.tip{background:linear-gradient(135deg,rgba(6,182,212,0.08),rgba(99,102,241,0.08));border-left:3px solid var(--accent);border-radius:0 var(--rs) var(--rs) 0;padding:16px 20px;margin:12px 0}
+.tip-t{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-bottom:8px}
+.tip p,.tip li{font-size:.9rem;color:var(--txt2);margin-bottom:6px}
+.tip ul{padding-left:20px}
+
+.ta{margin-top:12px;padding:12px 16px;background:rgba(255,255,255,0.03);border-radius:var(--rs);font-size:.9rem;color:var(--txt2);font-weight:600}
+.ta strong{color:var(--accent)}
+
+.c.hidden{display:none}
+
+.btt{position:fixed;bottom:32px;right:32px;width:44px;height:44px;border-radius:50%;background:var(--g2);color:#fff;border:none;font-size:1.2rem;cursor:pointer;opacity:0;transform:translateY(20px);transition:opacity .3s,transform .3s;z-index:50;display:flex;align-items:center;justify-content:center}
+.btt.vis{opacity:1;transform:translateY(0)}
+.btt:hover{transform:translateY(-3px);box-shadow:0 4px 20px rgba(6,182,212,0.4)}
+
+.ft{text-align:center;padding:32px;color:var(--txt3);font-size:.8rem;border-top:1px solid rgba(255,255,255,0.05);margin-left:var(--w)}
+@media(max-width:768px){.ft{margin-left:0}}
+
+.lps{margin:48px 0}
+.lpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:24px}
+.lp-c{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;text-align:center;transition:transform .2s,box-shadow .2s}
+.lp-c:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.lp-c .sn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--g2);color:#fff;font-weight:700;font-size:.9rem;margin-bottom:12px}
+.lp-c h4{font-size:.9rem;font-weight:600;margin-bottom:6px}
+.lp-c p{font-size:.8rem;color:var(--txt3)}
+
+@media(prefers-reduced-motion:reduce){
+.c{opacity:1;transform:none;transition:none}
+.c:hover{transform:none}
+html{scroll-behavior:auto}
+.lp-c:hover{transform:none}
+.btt{transition:opacity .15s}
+.sb-gr{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header class="hdr">
+<div class="hdr-inner">
+<span class="hdr-title">JVM </span>
+<span class="hdr-sub">Preparation Guide</span>
+<div class="srch-w">
+<input class="srch-i" id="srch" type="text" placeholder="Search topics..." aria-label="Search JVM topics">
+<span class="srch-ic">&#128269;</span>
+</div>
+</div>
+<div class="pbar" id="pbar"></div>
+</header>
+
+<div class="lay">
+
+<nav class="sb" aria-label="Topic navigation">
+<div class="sb-s">
+<button class="sb-gt" aria-expanded="true">Basic Topics <span class="ti">−</span></button>
+<ul class="sb-gr" id="g-basic">
+<li><a class="sb-l" href="#arch">JVM Architecture</a></li>
+<li><a class="sb-l" href="#jdk-vs-jre">JDK vs JRE vs JVM</a></li>
+<li><a class="sb-l" href="#compilation">Compilation Flow</a></li>
+<li><a class="sb-l" href="#bytecode">Bytecode Basics</a></li>
+<li><a class="sb-l" href="#classloaders">Class Loaders</a>
+<ul class="sb-sub">
+<li><a class="sb-l" href="#cl-types">Bootstrap / Platform / Application</a></li>
+<li><a class="sb-l" href="#parent-delegation">Parent Delegation Model</a></li>
+</ul>
+</li>
+<li><a class="sb-l" href="#memory-areas">JVM Memory Areas</a></li>
+<li><a class="sb-l" href="#object-creation">Object Creation Process</a></li>
+<li><a class="sb-l" href="#string-pool">String Pool</a></li>
+<li><a class="sb-l" href="#stack-vs-heap">Stack vs Heap</a></li>
+<li><a class="sb-l" href="#static-vs-instance">Static vs Instance Variables</a></li>
+</ul>
+</div>
+<div class="sb-s">
+<button class="sb-gt" aria-expanded="false">Medium Topics <span class="ti">+</span></button>
+<ul class="sb-gr cd" id="g-med">
+<li><a class="sb-l" href="#class-lifecycle">Class Loading Lifecycle</a></li>
+<li><a class="sb-l" href="#gc-fundamentals">GC Fundamentals</a></li>
+<li><a class="sb-l" href="#gc-types">GC Types</a></li>
+<li><a class="sb-l" href="#gc-algorithms">GC Algorithms</a></li>
+<li><a class="sb-l" href="#jmm">Java Memory Model</a></li>
+<li><a class="sb-l" href="#volatile">volatile</a></li>
+<li><a class="sb-l" href="#synchronized">synchronized</a></li>
+<li><a class="sb-l" href="#happens-before">Happens-Before Rules</a></li>
+<li><a class="sb-l" href="#runtime-areas">Runtime Data Areas Deep Dive</a></li>
+<li><a class="sb-l" href="#ref-types">Reference Types</a></li>
+<li><a class="sb-l" href="#exec-engine">Execution Engine</a></li>
+<li><a class="sb-l" href="#escape-analysis">Escape Analysis</a></li>
+<li><a class="sb-l" href="#tlab">TLAB</a></li>
+</ul>
+</div>
+<div class="sb-s">
+<button class="sb-gt" aria-expanded="false">Advanced Topics <span class="ti">+</span></button>
+<ul class="sb-gr cd" id="g-adv">
+<li><a class="sb-l" href="#g1">G1 GC Internals</a></li>
+<li><a class="sb-l" href="#zgc">ZGC Internals</a></li>
+<li><a class="sb-l" href="#shenandoah">Shenandoah GC</a></li>
+<li><a class="sb-l" href="#gc-tuning">GC Tuning</a></li>
+<li><a class="sb-l" href="#jvm-params">JVM Startup Parameters</a></li>
+<li><a class="sb-l" href="#object-header">Object Header Structure</a></li>
+<li><a class="sb-l" href="#locking">Locking: Biased → Light → Heavy</a></li>
+<li><a class="sb-l" href="#safepoints">Safepoints</a></li>
+<li><a class="sb-l" href="#escape-details">Escape Analysis Internals</a></li>
+<li><a class="sb-l" href="#jit-opt">JIT Optimizations</a></li>
+<li><a class="sb-l" href="#metaspace">Metaspace Internals</a></li>
+<li><a class="sb-l" href="#direct-memory">Direct & Off-Heap Memory</a></li>
+<li><a class="sb-l" href="#nmt">Native Memory Tracking</a></li>
+<li><a class="sb-l" href="#monitoring">Monitoring & Troubleshooting</a></li>
+<li><a class="sb-l" href="#tools">JVM Tools</a></li>
+</ul>
+</div>
+<div class="sb-lp">
+<a class="sb-l" href="#learning-path"><span style="color:var(--accent)">📌</span> Learning Path</a>
+</div>
+</nav>
+
+<main class="ct" id="main-content">
+
+<!-- █████████████████████████████████████████ -->
+<!-- ███  BASIC TOPICS                     ███ -->
+<!-- █████████████████████████████████████████ -->
+
+<h2 class="sh">Basic JVM Topics <span class="bdg b-basic">Foundation</span></h2>
+
+<!-- 1. JVM Architecture -->
+<div class="c" id="arch">
+<h3><a href="#arch">1. JVM Architecture Overview</a></h3>
+<p class="def">The JVM is an abstract computing machine that lets Java bytecode run on any platform — the "Write Once, Run Anywhere" promise.</p>
+
+<div class="exp">
+<p><strong>Think of the JVM as a universal translator.</strong> Your Java code gets compiled into bytecode (a universal language), and the JVM translates that into whatever the underlying OS and hardware understand. This is why the same .class file works on Windows, Linux, and macOS.</p>
+
+<p>The JVM has three major subsystems that work together:</p>
+
+<h4>A. ClassLoader Subsystem</h4>
+<p>Responsible for loading .class files from disk (or network) into memory. It does three things: <strong>loading</strong> (find and read the binary), <strong>linking</strong> (verify bytecode, allocate memory for static fields, resolve references), and <strong>initialization</strong> (run static initializers).</p>
+
+<h4>B. Runtime Data Areas</h4>
+<p>The memory layout where your program lives:</p>
+<ul>
+<li><strong>Heap</strong> — shared across all threads. Where objects live. Focus of GC.</li>
+<li><strong>Stack</strong> — one per thread. Stores method calls, local variables, partial results.</li>
+<li><strong>Metaspace</strong> — class metadata (replaced PermGen in Java 8).</li>
+<li><strong>PC Register</strong> — per thread. Holds address of current instruction.</li>
+<li><strong>Native Method Stack</strong> — for native (JNI) calls.</li>
+</ul>
+
+<h4>C. Execution Engine</h4>
+<p>Executes bytecode. Contains the <strong>interpreter</strong> (executes bytecode line by line, slow start), <strong>JIT compiler</strong> (compiles hot methods to native machine code for speed), and <strong>Garbage Collector</strong> (reclaims heap memory).</p>
+</div>
+
+<div class="dia">┌─────────────────────────────────────────────────┐
+│                 JVM Architecture                 │
+├──────────────────────┬──────────────────────────┤
+│  ClassLoader System  │   Runtime Data Areas     │
+│  ┌──────────────┐   │  ┌────────────────────┐  │
+│  │ Bootstrap    │   │  │ Heap               │  │
+│  ├──────────────┤   │  ├────────────────────┤  │
+│  │ Platform     │   │  │ Stack              │  │
+│  ├──────────────┤   │  ├────────────────────┤  │
+│  │ Application  │   │  │ Metaspace          │  │
+│  └──────────────┘   │  ├────────────────────┤  │
+│                      │  │ PC Register        │  │
+│                      │  ├────────────────────┤  │
+│                      │  │ Native Stack       │  │
+│                      │  └────────────────────┘  │
+├──────────────────────┴──────────────────────────┤
+│  Execution Engine                                │
+│  ┌──────────┐ ┌──────────┐ ┌────────────────┐  │
+│  │Interpreter│ │JIT Comp.│ │ Garbage        │  │
+│  │          │ │(C1,C2)  │ │ Collector      │  │
+│  └──────────┘ └──────────┘ └────────────────┘  │
+└─────────────────────────────────────────────────┘</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Tip</div>
+<p><strong>Common question:</strong> "Explain JVM architecture."</p>
+<ul>
+<li>Start with: "The JVM has three main subsystems — ClassLoader, Runtime Data Areas, and Execution Engine."</li>
+<li>Draw the diagram. This shows you understand the big picture.</li>
+<li>Then offer: "Would you like me to go deeper into any of these?"</li>
+<li>The interviewer will almost always pick GC or Memory Areas. Be ready.</li>
+</ul>
+</div>
+
+<div class="ta"><strong>Key:</strong> JVM = ClassLoader (load .class) + Data Areas (memory) + Engine (execute + GC).</div>
+</div>
+
+<!-- 2. JDK vs JRE vs JVM -->
+<div class="c" id="jdk-vs-jre">
+<h3><a href="#jdk-vs-jre">2. JDK vs JRE vs JVM</a></h3>
+<p class="def">Three layers of the Java platform — JVM runs code, JRE provides libraries, JDK adds development tools.</p>
+
+<div class="exp">
+<h4>JVM — The Engine</h4>
+<p>The Java Virtual Machine. It executes bytecode. It's the runtime engine. Every Java program needs a JVM to run.</p>
+
+<h4>JRE — The Runtime Environment</h4>
+<p>JVM + core libraries (java.lang, java.util, java.io, etc.). If you only want to <em>run</em> Java programs, you need the JRE. It doesn't have a compiler or debugger.</p>
+
+<h4>JDK — The Development Kit</h4>
+<p>JRE + development tools: javac (compiler), javap (disassembler), jdb (debugger), jar (archiver), and more. If you want to <em>write</em> Java programs, you need the JDK.</p>
+
+<div class="analogy"><strong>Analogy:</strong> Think of a car. JVM = the engine (what makes it go). JRE = the car (engine + seats + wheels). JDK = the car factory (everything + tools to build and fix cars).</div>
+
+<h4>Important: Since Java 11</h4>
+<p>Oracle stopped shipping a standalone JRE. You either install the full JDK, or use <code>jlink</code> to create a custom runtime image with only the modules you need. This was part of Java's move toward modularization (Project Jigsaw).</p>
+</div>
+
+<div class="dia">┌─────────────────────────┐
+│         JDK             │  ← You need this to develop
+│  ┌───────────────────┐  │
+│  │       JRE         │  │  ← You need this to run
+│  │  ┌─────────────┐  │  │
+│  │  │     JVM     │  │  │  ← What actually runs bytecode
+│  │  └─────────────┘  │  │
+│  │  Core Libraries   │  │
+│  └───────────────────┘  │
+│  javac, javap, jar...   │
+└─────────────────────────┘</div>
+
+<div class="ta"><strong>Key:</strong> JDK ⊃ JRE ⊃ JVM. Since Java 11, standalone JRE is gone — use JDK or jlink.</div>
+</div>
+
+<!-- 3. Compilation Flow -->
+<div class="c" id="compilation">
+<h3><a href="#compilation">3. Java Compilation Flow (.java → .class)</a></h3>
+<p class="def">How human-readable Java source code becomes platform-independent bytecode that the JVM can execute.</p>
+
+<div class="exp">
+<h4>Step 1: Write Source Code</h4>
+<p>You write <code>Hello.java</code> — plain text with Java syntax. This is for humans to read.</p>
+
+<h4>Step 2: Compile with javac</h4>
+<p>The <code>javac</code> compiler reads your <code>.java</code> file and produces <code>Hello.class</code>. This .class file contains <strong>bytecode</strong> — a set of instructions the JVM understands. This bytecode is platform-independent. The same .class file works on any platform that has a JVM.</p>
+
+<h4>Step 3: Run on JVM</h4>
+<p>The JVM loads the .class file, verifies the bytecode is safe, and then either <strong>interprets</strong> it (one instruction at a time) or <strong>JIT-compiles</strong> it (translates hot methods to native machine code).</p>
+
+<div class="analogy"><strong>Analogy:</strong> javac is like translating a book from English to Esperanto (a universal language). The JVM is like a translator who reads Esperanto and speaks the local dialect — so the same Esperanto book works everywhere, but the spoken output differs by region.</div>
+</div>
+
+<div class="dia">Hello.java ──► javac ──► Hello.class ──► JVM ──► Native Code
+  (source)      (compile)    (bytecode)    (interpret/JIT)   (machine code)</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Tip</div>
+<p><strong>Common question:</strong> "Is Java compiled or interpreted?"</p>
+<p>Answer: <strong>Both.</strong> <code>javac</code> compiles source to bytecode (platform-independent). The JVM then interprets bytecode <em>and</em> JIT-compiles hot methods to native code at runtime. So Java uses ahead-of-time compilation (javac) + just-in-time compilation (JIT).</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> javac → bytecode (.class) → JVM (interpret + JIT) → native machine code.</div>
+</div>
+
+<!-- 4. Bytecode Basics -->
+<div class="c" id="bytecode">
+<h3><a href="#bytecode">4. Bytecode Basics</a></h3>
+<p class="def">Bytecode is the intermediate language of the JVM — a set of instructions that the JVM understands and executes.</p>
+
+<div class="exp">
+<h4>What is Bytecode?</h4>
+<p>Bytecode is like assembly language for the JVM. Each instruction is one byte wide (hence "bytecode"), followed by zero or more operands. There are about 256 opcodes defined in the JVM specification (not all are used).</p>
+
+<h4>Key Bytecode Instructions</h4>
+<ul>
+<li><strong>aload_0, iload_1</strong> — load a reference or int from local variable</li>
+<li><strong>istore, astore</strong> — store a value to a local variable</li>
+<li><strong>getstatic, putstatic</strong> — access static fields</li>
+<li><strong>invokevirtual</strong> — call a method (virtual dispatch)</li>
+<li><strong>invokespecial</strong> — call constructors, super, private methods</li>
+<li><strong>invokestatic</strong> — call static methods</li>
+<li><strong>return, ireturn, areturn</strong> — return from methods</li>
+</ul>
+
+<h4>How to Read Bytecode</h4>
+<p>Use the <code>javap</code> tool that comes with the JDK:</p>
+</div>
+
+<div class="cw">
+<div class="ch"><span>javap -c Hello.class output</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">public class Hello {
+  public Hello();
+    Code:
+       0: aload_0
+       1: invokespecial #1 // Method java/lang/Object."&lt;init&gt;":()V
+       4: return
+
+  public static void main(java.lang.String[]);
+    Code:
+       0: getstatic     #7  // Field System.out:Ljava/io/PrintStream;
+       3: ldc           #13 // String "Hello, World!"
+       5: invokevirtual #15 // Method PrintStream.println:(Ljava/lang/String;)V
+       8: return
+}</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> Bytecode = JVM assembly language. Use <code>javap -c</code> to inspect .class files.</div>
+</div>
+
+<!-- 5. Class Loaders -->
+<div class="c" id="classloaders">
+<h3><a href="#classloaders">5. Class Loaders</a></h3>
+<p class="def">The ClassLoader subsystem loads .class files into the JVM's memory. It's responsible for finding, reading, and preparing class binaries for execution.</p>
+
+<div class="exp">
+<p>Think of ClassLoaders as the "librarians" of the JVM. When your code references a class, the ClassLoader finds the corresponding .class file and brings it into memory. Every ClassLoader has a name, loads classes from a specific location, and follows the delegation model.</p>
+
+<h4 id="cl-types">The Three Built-in ClassLoaders</h4>
+
+<h5>1. Bootstrap ClassLoader (Primordial)</h5>
+<p>The mother of all ClassLoaders. Written in native code (C++). Loads core Java classes from <code>rt.jar</code>, <code>jre/lib/</code> (or <code>$JAVA_HOME/lib</code> in Java 9+). These are the absolute essentials: <code>java.lang.*</code>, <code>java.util.*</code>, <code>java.io.*</code>. It has <strong>no parent</strong> — it's the root.</p>
+
+<h5>2. Platform ClassLoader (formerly Extension)</h5>
+<p>Loads classes from the JDK's extension directories (<code>jre/lib/ext/</code> or the Java module system in Java 9+). Its parent is the Bootstrap ClassLoader. In Java 9+, this was renamed from "Extension ClassLoader" to "Platform ClassLoader" as part of the module system.</p>
+
+<h5>3. Application (System) ClassLoader</h5>
+<p>Loads classes from the application's classpath (<code>-cp</code> or <code>CLASSPATH</code> environment variable). This is what loads <em>your</em> code. Its parent is the Platform ClassLoader.</p>
+</div>
+
+<div class="dia">Bootstrap ClassLoader         (rt.jar / java.base)
+     ↑ parent
+Platform ClassLoader          (jre/lib/ext / java modules)
+     ↑ parent
+Application ClassLoader       (classpath / your code)
+     ↑
+Custom ClassLoaders           (your own, e.g., URLClassLoader)</div>
+
+<div class="ta"><strong>Key:</strong> Bootstrap (native, core Java) → Platform (extensions) → Application (your code).</div>
+</div>
+
+<!-- 6. Parent Delegation Model -->
+<div class="c" id="parent-delegation">
+<h3><a href="#parent-delegation">6. Parent Delegation Model</a></h3>
+<p class="def">A security and uniqueness mechanism where a ClassLoader always delegates class loading to its parent before attempting to load a class itself.</p>
+
+<div class="exp">
+<h4>How It Works</h4>
+<p>When a class needs to be loaded (say <code>java.util.HashMap</code>):</p>
+<ol>
+<li>The Application ClassLoader gets the request.</li>
+<li>Instead of loading it, it asks its parent (Platform ClassLoader): "Can you load this?"</li>
+<li>The Platform ClassLoader asks <em>its</em> parent (Bootstrap ClassLoader): "Can you load this?"</li>
+<li>The Bootstrap ClassLoader checks rt.jar/internal modules. If found, it loads the class. Done.</li>
+<li>If Bootstrap can't find it, the request falls back to Platform ClassLoader.</li>
+<li>If Platform can't find it, the request falls back to Application ClassLoader.</li>
+<li>If nobody can find it, a <code>ClassNotFoundException</code> is thrown.</li>
+</ol>
+
+<h4>Why This Matters</h4>
+<ul>
+<li><strong>Security:</strong> Prevents malicious code from replacing core Java classes. If someone writes a fake <code>java.lang.String</code> and puts it on the classpath, the delegate model ensures Bootstrap loads the <em>real</em> String first.</li>
+<li><strong>Uniqueness:</strong> Each class is loaded exactly once by the same ClassLoader. No duplicate classes.</li>
+<li><strong>Hierarchy:</strong> Classes loaded by a parent are visible to child ClassLoaders, but not vice versa.</li>
+</ul>
+
+<div class="analogy"><strong>Analogy:</strong> Parent delegation is like a child asking for candy. The child asks the parent: "Can I have candy?" The parent asks <em>their</em> parent (the grandparent): "Can my child have candy?" If grandparent says yes, the chain ends with grandparent's candy. Only if grandparent says "I don't have any" does the parent check their own pocket.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Tip</div>
+<p><strong>Common question:</strong> "What is the parent delegation model and why is it used?"</p>
+<p>Say: "It's a chain-of-responsibility pattern where each ClassLoader delegates to its parent first. It prevents core Java classes from being replaced by malicious code on the classpath, and ensures each class is loaded only once."</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> "Ask parent first" — prevents class replacement and ensures uniqueness.</div>
+</div>
+
+<!-- 7. JVM Memory Areas -->
+<div class="c" id="memory-areas">
+<h3><a href="#memory-areas">7. JVM Memory Areas</a></h3>
+<p class="def">The JVM divides memory into distinct regions, each with its own purpose, lifecycle, and behavior.</p>
+
+<div class="exp">
+<h4>1. Heap (Shared)</h4>
+<p><strong>What:</strong> The largest memory area. All objects and arrays live here. <strong>Shared across all threads.</strong></p>
+<p><strong>Structure:</strong> Young Generation (Eden + S0 + S1) + Old Generation.</p>
+<p><strong>Managed by:</strong> Garbage Collector. This is where GC spends most of its time.</p>
+
+<h4>2. Stack (Per-Thread)</h4>
+<p><strong>What:</strong> Each thread gets its own stack. Stores method frames — including local variables, operand stack, and frame data. A new frame is <strong>pushed</strong> when a method is called and <strong>popped</strong> when it returns.</p>
+<p><strong>Size:</strong> Typically 1MB (configurable with <code>-Xss</code>). Stack overflow → <code>StackOverflowError</code>.</p>
+
+<h4>3. Metaspace</h4>
+<p><strong>What:</strong> Stores class metadata — the blueprint of classes (fields, methods, parent class info, etc.). Replaced <strong>PermGen</strong> in Java 8.</p>
+<p><strong>Why Metaspace > PermGen:</strong> PermGen was fixed-size (always ran out of memory). Metaspace uses <strong>native memory</strong> (OS memory, outside the JVM heap) and grows automatically. This practically eliminates the dreaded <code>java.lang.OutOfMemoryError: PermGen space</code>.</p>
+
+<h4>4. PC Register (Per-Thread)</h4>
+<p><strong>What:</strong> Each thread has a PC (Program Counter) register. It holds the address of the <em>current JVM instruction</em> being executed. For native methods, the PC is undefined.</p>
+<p><strong>Why needed:</strong> When a thread is context-switched (paused so another thread can run), the PC register saves where it left off so it can resume correctly.</p>
+
+<h4>5. Native Method Stack (Per-Thread)</h4>
+<p><strong>What:</strong> Supports <strong>native methods</strong> — methods written in C/C++ that use the Java Native Interface (JNI). When a Java method calls <code>native</code> code, execution switches to this stack.</p>
+</div>
+
+<div class="dia">┌──────────────────────────────────────────┐
+│            JVM Memory Areas              │
+├───────────────┬──────────────────────────┤
+│   SHARED      │   PER-THREAD             │
+├───────────────┼──────────────────────────┤
+│   Heap        │   Stack                  │
+│   (objects)   │   (method frames)        │
+├───────────────┼──────────────────────────┤
+│   Metaspace   │   PC Register            │
+│   (class meta)│   (current instruction)  │
+├───────────────┼──────────────────────────┤
+│               │   Native Method Stack    │
+│               │   (JNI calls)           │
+└───────────────┴──────────────────────────┘</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Tip</div>
+<p><strong>Common question:</strong> "Explain the runtime data areas of the JVM."</p>
+<p>Name all five. Group them: "Heap and Metaspace are shared across all threads. Stack, PC Register, and Native Method Stack are per-thread." Then offer: "I can dive deeper into any of these." The interviewer will almost always pick the Heap or Stack next.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Shared = Heap + Metaspace. Per-thread = Stack + PC + Native Stack.</div>
+</div>
+
+<!-- 8. Object Creation -->
+<div class="c" id="object-creation">
+<h3><a href="#object-creation">8. Object Creation Process</a></h3>
+<p class="def">What happens inside the JVM when you write <code>new MyObject()</code> — it's much more than just allocating memory.</p>
+
+<div class="exp">
+<h4>Step 1: Class Loading</h4>
+<p>When the JVM encounters <code>new</code>, it first checks if the class <code>MyObject</code> has been loaded. If not, the ClassLoader subsystem kicks in: load → link (verify, prepare, resolve) → initialize (run static blocks and static field assignments).</p>
+
+<h4>Step 2: Memory Allocation</h4>
+<p>The JVM allocates memory for the new object on the <strong>Heap</strong>. In most GCs, this happens in <strong>Eden</strong> space (part of Young Generation). The allocation pointer (bump-the-pointer) is advanced by the object's size. If using TLAB (Thread Local Allocation Buffer), the thread gets a private slice of Eden for fast, lock-free allocation.</p>
+
+<h4>Step 3: Zero Initialization</h4>
+<p>All memory is set to zero. This means all instance fields start with their default values: <code>0</code> for numbers, <code>null</code> for references, <code>false</code> for booleans. This happens even before constructors — it's a safety guarantee.</p>
+
+<h4>Step 4: Object Header Setup</h4>
+<p>The JVM writes the object header: <strong>Mark Word</strong> (identity hashcode, GC info, lock state) and <strong>Klass Pointer</strong> (pointer to the class metadata in Metaspace). This is what makes an object recognizable as an instance of a particular class.</p>
+
+<h4>Step 5: Constructor Invocation</h4>
+<p>The JVM invokes the relevant <code>&lt;init&gt;</code> method (constructor). This runs your field initializers (<code>int x = 42</code>) and constructor body. The reference to the fully-initialized object is returned.</p>
+</div>
+
+<div class="dia">new MyObject() ──► Class Loading ──► Allocate in Eden ──► Zero Memory
+      ──► Set Header (Mark Word + Klass) ──► Constructor ──► ✅ Object Ready</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Tip</div>
+<p><strong>Common question:</strong> "What happens when you create an object?"</p>
+<p>Walk through the 5 steps: class loading, memory allocation (Eden + TLAB), zero initialization, object header, constructor. This shows you understand not just <em>that</em> memory is allocated, but <em>how</em>.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Load → Allocate → Zero → Header → Constructor. The object header is what makes a block of memory an "object."</div>
+</div>
+
+<!-- 9. String Pool -->
+<div class="c" id="string-pool">
+<h3><a href="#string-pool">9. String Pool</a></h3>
+<p class="def">A special area in the Heap where Java caches string literals to save memory and improve performance.</p>
+
+<div class="exp">
+<h4>How String Interning Works</h4>
+<p>When you write <code>String s = "hello"</code>, the JVM checks the String Pool (a HashMap-like structure in the Heap). <strong>If "hello" already exists in the pool, the reference is returned. If not, the string is added to the pool.</strong> This means all literal strings with the same value share the same memory.</p>
+
+<h4>Important Distinction</h4>
+<p><code>String s1 = "hello";</code> — Goes to the pool. Reuses existing "hello" if present.<br>
+<code>String s2 = new String("hello");</code> — Creates a <em>new</em> object on the Heap, even if "hello" is in the pool. Use <code>s2.intern()</code> to get the pooled version.</p>
+
+<h4>History</h4>
+<ul>
+<li><strong>Java 6 and earlier:</strong> String Pool was part of PermGen (fixed size, permanent generation).</li>
+<li><strong>Java 7+:</strong> String Pool moved to the regular Heap. This means strings can be GC'd and the pool size is more flexible.</li>
+<li><strong>Java 8+:</strong> Still in Heap. PermGen replaced by Metaspace (but the pool remains in Heap).</li>
+</ul>
+</div>
+
+<div class="cw">
+<div class="ch"><span>String Pool behavior</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">String s1 = "hello";
+String s2 = "hello";
+String s3 = new String("hello");
+
+System.out.println(s1 == s2);     // true  (same reference from pool)
+System.out.println(s1 == s3);     // false (new object on heap)
+System.out.println(s1 == s3.intern()); // true (intern returns pooled ref)</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> String literals are <strong>interned</strong> (pooled). <code>new String()</code> always creates a new object. <code>.intern()</code> returns the pooled reference.</div>
+</div>
+
+<!-- 10. Stack vs Heap -->
+<div class="c" id="stack-vs-heap">
+<h3><a href="#stack-vs-heap">10. Stack vs Heap</a></h3>
+<p class="def">Two fundamental memory regions — Stack is for method execution (per-thread), Heap is for long-lived data (shared).</p>
+
+<div class="exp">
+<h4>Stack Memory</h4>
+<ul>
+<li><strong>Per-thread:</strong> Each thread has its own private stack.</li>
+<li><strong>What's stored:</strong> Primitive values, object references (pointers), method frames, return addresses.</li>
+<li><strong>Lifecycle:</strong> Data exists only within the method scope. When a method ends, its stack frame is popped — data is gone.</li>
+<li><strong>Access:</strong> LIFO (Last In, First Out). Fast. No GC needed (just pop on method return).</li>
+<li><strong>Error:</strong> <code>StackOverflowError</code> when stack is full (usually infinite recursion).</li>
+</ul>
+
+<h4>Heap Memory</h4>
+<ul>
+<li><strong>Shared:</strong> All threads see the same heap (though with visibility guarantees via JMM).</li>
+<li><strong>What's stored:</strong> Objects and arrays — anything created with <code>new</code>.</li>
+<li><strong>Lifecycle:</strong> Lives until no references point to it. Managed by GC.</li>
+<li><strong>Access:</strong> Random access (through references). Slower than stack.</li>
+<li><strong>Error:</strong> <code>OutOfMemoryError: Java heap space</code> when full.</li>
+</ul>
+
+<h4>Quick Comparison</h4>
+<table style="width:100%;border-collapse:collapse;font-size:.85rem;margin:12px 0">
+<tr style="border-bottom:1px solid rgba(255,255,255,0.1)"><td style="padding:6px 8px;font-weight:600">Stack</td><td style="padding:6px 8px;font-weight:600">Heap</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:6px 8px">Per-thread</td><td style="padding:6px 8px">All threads shared</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:6px 8px">Primitives + references</td><td style="padding:6px 8px">Objects + arrays</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:6px 8px">Automatic (method end)</td><td style="padding:6px 8px">GC reclaims</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:6px 8px">StackOverflowError</td><td style="padding:6px 8px">OutOfMemoryError</td></tr>
+</table>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Tip</div>
+<p><strong>Common question:</strong> "How are Stack and Heap different?"</p>
+<p>Say: "The Stack stores method frames and local references — it's fast, per-thread, and self-cleaning. The Heap stores objects — it's shared, slower, and GC-managed. A common follow-up question is: 'Where does a String reference live?' The reference is on the Stack, but the String object is on the Heap (or the pool entry in the Heap)."</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Stack = method frames + references (per-thread, LIFO). Heap = objects (shared, GC-managed).</div>
+</div>
+
+<!-- 11. Static vs Instance -->
+<div class="c" id="static-vs-instance">
+<h3><a href="#static-vs-instance">11. Static Variables vs Instance Variables</a></h3>
+<p class="def">Static variables belong to the class (one copy shared by all instances). Instance variables belong to each object (each instance has its own copy).</p>
+
+<div class="exp">
+<h4>Static Variables (Class Variables)</h4>
+<ul>
+<li><strong>Where they live:</strong> In Metaspace (class metadata area) — part of the class's data structure, not in individual objects.</li>
+<li><strong>Lifecycle:</strong> Created when the class is loaded (during preparation phase of linking). Destroyed when the class is unloaded.</li>
+<li><strong>Access:</strong> <code>ClassName.fieldName</code> — no instance needed. Can also be accessed through an instance reference (but don't do that — it's misleading).</li>
+<li><strong>Thread safety:</strong> Not inherently thread-safe. All threads share the same memory location. <code>static volatile</code> or <code>synchronized</code> needed for concurrent access.</li>
+</ul>
+
+<h4>Instance Variables</h4>
+<ul>
+<li><strong>Where they live:</strong> On the Heap, inside the object's memory allocation. Each object has its own copy.</li>
+<li><strong>Lifecycle:</strong> Created when the object is created (<code>new</code>). GC'd when the object is no longer reachable.</li>
+<li><strong>Access:</strong> <code>objectReference.fieldName</code> — must have an instance.</li>
+<li><strong>Uniqueness:</strong> Changing an instance variable on one object doesn't affect others.</li>
+</ul>
+</div>
+
+<div class="cw">
+<div class="ch"><span>Static vs Instance in memory</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">class Car {
+  static int totalCars = 0;    // 1 copy in Metaspace
+  String model;                 // 1 copy per Car object
+  int year;                     // 1 copy per Car object
+
+  Car(String model, int year) {
+    this.model = model;
+    this.year = year;
+    totalCars++;  // increments same counter for all cars
+  }
+}
+
+// Memory:
+// Metaspace: [totalCars = 3]
+// Heap:      [Car@123 {model:"Tesla", year:2024}]
+//            [Car@456 {model:"Toyota", year:2023}]
+//            [Car@789 {model:"Honda", year:2022}]</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> <code>static</code> = one copy per class (Metaspace). Instance = one copy per object (Heap).</div>
+</div>
+
+<!-- █████████████████████████████████████████ -->
+<!-- ███  MEDIUM TOPICS                    ███ -->
+<!-- █████████████████████████████████████████ -->
+
+<h2 class="sh">Medium JVM Topics <span class="bdg b-med">Interview Core</span></h2>
+
+<!-- 1. Class Loading Lifecycle -->
+<div class="c" id="class-lifecycle">
+<h3><a href="#class-lifecycle">1. Class Loading Lifecycle</a></h3>
+<p class="def">The complete journey of a class from disk to execution — Loading, Linking, and Initialization.</p>
+
+<div class="exp">
+<h4>Phase 1: Loading</h4>
+<p>The ClassLoader finds the .class file (by name), reads the binary data, and creates a <code>Class</code> object in Metaspace. This Class object is the blueprint — it knows the class's fields, methods, parent, interfaces, etc.</p>
+
+<h4>Phase 2: Linking</h4>
+<p>Three sub-steps:</p>
+<ul>
+<li><strong>Verification:</strong> Bytecode verifier checks the .class file's structure. Ensures no illegal bytecode (e.g., no jump instructions to invalid addresses, no type violations). This is why Java is memory-safe — this verification step prevents many exploits.</li>
+<li><strong>Preparation:</strong> Allocates memory for <strong>static fields</strong> and sets them to default values (0, null, false). Does NOT run any code yet.</li>
+<li><strong>Resolution:</strong> Resolves symbolic references (class names, method names, field names) into direct references (memory addresses). This can happen lazily (only when the reference is first used).</li>
+</ul>
+
+<h4>Phase 3: Initialization</h4>
+<p>Runs static initializer blocks (<code>static { ... }</code>) and static field assignments (<code>static int x = 42</code>). This is the first time <em>your</em> code in the class executes. A class is initialized only once, and only when it's actively used (not just referenced).</p>
+</div>
+
+<div class="dia">LOAD ──► LINK ──► INIT
+          │
+          ├── Verify (security check)
+          ├── Prepare (allocate static fields, zero them)
+          └── Resolve (symbols → direct pointers)</div>
+
+<div class="ta"><strong>Key:</strong> Load (read .class) → Link (verify + prepare + resolve) → Init (run static code).</div>
+</div>
+
+<!-- 2. GC Fundamentals -->
+<div class="c" id="gc-fundamentals">
+<h3><a href="#gc-fundamentals">2. Garbage Collection Fundamentals</a></h3>
+<p class="def">Automatic memory reclamation — the JVM identifies and frees objects that are no longer reachable.</p>
+
+<div class="exp">
+<h4>The Generational Hypothesis</h4>
+<p>Research shows that most objects die young. 95%+ of objects live for a very short time (within a method). This observation drives the entire GC design.</p>
+
+<h4>Generational Heap Layout</h4>
+<ul>
+<li><strong>Young Generation:</strong> Where new objects begin. Divided into:
+  <ul>
+    <li><strong>Eden:</strong> Most new objects are allocated here. Large and active.</li>
+    <li><strong>Survivor Spaces (S0, S1):</strong> Objects that survive a Young GC are moved here. At any time, one is active (<em>to</em> space) and one is empty (<em>from</em> space).</li>
+  </ul>
+</li>
+<li><strong>Old Generation (Tenured):</strong> Objects that survive many Young GC cycles are <em>promoted</em> here. GC here is less frequent but more expensive.</li>
+</ul>
+
+<h4>How a Minor GC Works</h4>
+<ol>
+<li>A new object is allocated in Eden.</li>
+<li>Eden fills up → Minor GC triggers.</li>
+<li>Live objects in Eden + S0 are copied to S1 (the empty survivor space).</li>
+<li>Eden and S0 are now empty (can be reused). S0 and S1 swap roles.</li>
+<li>Objects that survive a threshold number of GC cycles (tenuring threshold) are promoted to Old.</li>
+</ol>
+</div>
+
+<div class="dia">┌──────────────────────────────────────────────────────┐
+│                      Heap                             │
+├──────────────────────────┬───────────────────────────┤
+│   Young Generation       │   Old Generation          │
+├──────────┬──────┬───────┤                           │
+│  Eden    │  S0  │  S1   │    Tenured / Old          │
+│          │(from)│ (to)  │                           │
+│ new obj ─►│      │       │                           │
+│ ───►Minor GC──►  │ live  │  ├── threshold reached ──►│
+│          │      │       │                           │
+└──────────┴──────┴───────┴───────────────────────────┘</div>
+
+<div class="ta"><strong>Key:</strong> Eden → Survivor (S0↔S1) → Old. Most objects die in Eden. Young GC is cheap, Old GC is expensive.</div>
+</div>
+
+<!-- 3. GC Types -->
+<div class="c" id="gc-types">
+<h3><a href="#gc-types">3. GC Types: Minor, Major, Full</a></h3>
+<p class="def">Different levels of GC — each cleans different parts of the heap with different costs.</p>
+
+<div class="exp">
+<h4>Minor GC (Young GC)</h4>
+<p><strong>Scope:</strong> Young Generation only (Eden + Survivor).</p>
+<p><strong>Trigger:</strong> Eden fills up.</p>
+<p><strong>Cost:</strong> Very cheap (milliseconds). Uses copying algorithm — stop-the-world but very short pause. Can be hundreds per second without noticeable impact.</p>
+<p><strong>Behavior:</strong> Promotes surviving objects within Young Gen or to Old Gen.</p>
+
+<h4>Major GC (Old GC)</h4>
+<p><strong>Scope:</strong> Old Generation only.</p>
+<p><strong>Trigger:</strong> Old Gen reaches certain occupancy threshold.</p>
+<p><strong>Cost:</strong> Moderate to expensive (tens of milliseconds to seconds). Depends on GC algorithm (G1: fast regions, CMS: concurrent).</p>
+
+<h4>Full GC</h4>
+<p><strong>Scope:</strong> Entire Heap (Young + Old) + Metaspace cleanup.</p>
+<p><strong>Trigger:</strong> Old Gen full, Metaspace full, or explicit <code>System.gc()</code> call.</p>
+<p><strong>Cost:</strong> Most expensive. Stop-the-world pause can be seconds (or worse). In modern GCs (G1, ZGC), Full GC is extremely rare.</p>
+
+<div class="analogy"><strong>Analogy:</strong> Minor GC is tidying your desk every hour (throw away coffee cups). Major GC is organizing your filing cabinet once a week. Full GC is moving offices — everything stops, and you sort through every single item.</div>
+</div>
+
+<div class="ta"><strong>Key:</strong> Minor = Young only (cheap, frequent). Major = Old only. Full = everything (expensive, avoid).</div>
+</div>
+
+<!-- 4. GC Algorithms -->
+<div class="c" id="gc-algorithms">
+<h3><a href="#gc-algorithms">4. GC Algorithms</a></h3>
+<p class="def">Three fundamental algorithms that all modern GCs build upon.</p>
+
+<div class="exp">
+<h4>1. Mark-Sweep</h4>
+<p><strong>Phase 1 — Mark:</strong> Start from root references (stack locals, static fields, JNI). Walk the object graph, marking every reachable object as "alive."</p>
+<p><strong>Phase 2 — Sweep:</strong> Walk the entire heap. Any object <em>not</em> marked is dead — its memory is recorded as free.</p>
+<p><strong>Problem:</strong> Fragmentation. Dead objects are scattered, leaving holes. Eventually, you can't allocate a large object even if total free space is enough.</p>
+
+<h4>2. Mark-Compact</h4>
+<p><strong>Mark:</strong> Same as Mark-Sweep — find all live objects.</p>
+<p><strong>Compact:</strong> Slide all live objects together to one end of the region. This eliminates fragmentation — the free space is one contiguous block.</p>
+<p><strong>Trade-off:</strong> Slower than Mark-Sweep (you have to move objects and update references), but no fragmentation.</p>
+
+<h4>3. Copying (used in Young Gen)</h4>
+<p>Split memory into two equally-sized spaces (S0, S1). Only one is active at a time. When GC happens, copy all live objects to the other space. The old space is now entirely free.</p>
+<p><strong>Trade-off:</strong> Fast (no fragmentation, allocation is just pointer bumping). But wastes half the memory (the empty survivor space).</p>
+</div>
+
+<div class="dia">Mark-Sweep:   [A][ ][B][ ][ ][C]  →  [A][B][C][ ][ ][ ]
+Mark-Compact: [A][ ][B][ ][ ][C]  →  [A][B][C][ ][ ][ ]
+                                             ↑ contiguous free block
+Copying:      S0:[A][ ][B]  →  S1:[A][B]
+              S1 empty          S0 empty (format)</div>
+
+<div class="ta"><strong>Key:</strong> Copying (fast, wastes space) → Young Gen. Mark-Compact (slower, no fragmentation) → Old Gen. Mark-Sweep (simple, fragments) → rarely used alone.</div>
+</div>
+
+<!-- 5. JMM -->
+<div class="c" id="jmm">
+<h3><a href="#jmm">5. Java Memory Model (JMM)</a></h3>
+<p class="def">JMM is the <strong>specification</strong> — the rule book that defines how threads interact through memory. <code>volatile</code> is just one feature/keyword that follows those rules.</p>
+
+<div class="exp">
+<h4>Think of It Like This</h4>
+
+<div class="dia">JMM (Rule Book)
+│
+├── volatile
+├── synchronized
+├── Lock
+├── AtomicInteger
+├── final
+└── happens-before rules</div>
+
+<p><strong>JMM = the entire rulebook.</strong> <code>volatile</code> = one chapter in that rulebook.</p>
+
+<div class="analogy"><strong>Analogy:</strong> 📖 JMM = The school's rule book. ⭐ volatile = One specific rule: "Always check the latest notice on the board." 🚪 synchronized = Another rule: "Only one student enters the room at a time."</div>
+
+<h4>Interview Answer</h4>
+<p>JMM is the specification that defines how threads interact through memory. <code>volatile</code> is one keyword provided by Java to implement some of those memory visibility rules.</p>
+
+<h4>Does JMM Check Every Line?</h4>
+<p>JMM is <strong>always active</strong>. It doesn't "follow" these things; these things follow the rules defined by JMM.</p>
+
+<div class="analogy"><strong>Analogy — Traffic Rules:</strong> 🚦 Traffic rules always exist. 🚗 When you reach a red light, you must stop. 🚙 When there's no signal, you just keep driving. <strong>Similarly:</strong> JMM rules always exist. Most normal code runs without extra synchronization. When Java sees <code>volatile</code>, <code>synchronized</code>, <code>Lock</code>, <code>AtomicInteger</code>, <code>final</code>, <code>Thread.start()</code>, <code>Thread.join()</code>, etc., it applies the appropriate JMM rules.</div>
+
+<div class="dia">          JMM (Rule Book)
+               │
+      Defines the rules for
+               │
+   ┌───────────┼────────────┐
+   │           │            │
+volatile   synchronized   Lock
+   │           │            │
+   └───────────┼────────────┘
+         │
+   AtomicInteger
+         │
+       final
+         │
+  Happens-Before Rules</div>
+
+<h4>The Six Core JMM Rules</h4>
+
+<h5>⭐ Rule 1 — Visibility</h5>
+<p><em>School rule:</em> "If one student changes the notice board, everyone must see the latest notice."</p>
+<p><em>Java features:</em> <code>volatile</code>, <code>synchronized</code>, <code>Lock</code></p>
+<p><em>Problem solved:</em> No thread uses stale (old) data.</p>
+
+<h5>🚪 Rule 2 — Mutual Exclusion (Only One at a Time)</h5>
+<p><em>School rule:</em> "Only one student can enter the principal's office at a time."</p>
+<p><em>Java features:</em> <code>synchronized</code>, <code>Lock</code></p>
+<p><em>Problem solved:</em> Two threads don't modify shared data simultaneously.</p>
+
+<h5>🔄 Rule 3 — Ordering</h5>
+<p><em>School rule:</em> "First write your name, then submit your paper." Students cannot do: Submit paper → Write name.</p>
+<p><em>Java features:</em> <code>volatile</code>, <code>synchronized</code></p>
+<p><em>Problem solved:</em> Prevents dangerous instruction reordering.</p>
+
+<h5>🤝 Rule 4 — Happens-Before</h5>
+<p><em>School rule:</em> "Homework must be completed before the exam. If homework is finished, the teacher knows it's complete before the exam starts."</p>
+<p><em>Java examples:</em> <code>Thread.start()</code>, <code>Thread.join()</code>, <code>volatile</code>, <code>synchronized</code></p>
+<p><em>Problem solved:</em> Guarantees one thread sees another thread's completed work.</p>
+
+<h5>📦 Rule 5 — Final Field Safety</h5>
+<p><em>School rule:</em> "Once the report card is printed, nobody can change the marks."</p>
+<p><em>Java feature:</em> <code>final</code></p>
+<p><em>Problem solved:</em> Other threads safely see correctly initialized final fields.</p>
+
+<h5>⚡ Rule 6 — Atomicity</h5>
+<p><em>School rule:</em> "Only the cashier can update the money box. Nobody interrupts while the cashier is counting."</p>
+<p><em>Java features:</em> <code>AtomicInteger</code>, <code>synchronized</code>, <code>Lock</code></p>
+<p><em>Problem solved:</em> Operations like increment happen safely without conflicts.</p>
+
+<div class="dia">📖 JMM (Rule Book)
+
+1️⃣ Visibility     ⭐ Everyone sees the latest notice.
+2️⃣ Mutual Exclusion  🚪 Only one student enters the room.
+3️⃣ Ordering        🔄 Follow the correct sequence.
+4️⃣ Happens-Before  🤝 Finish Task A before Task B.
+5️⃣ Final Field Safety  📦 Submitted report cards cannot change.
+6️⃣ Atomicity       ⚡ Cashier updates money without interruption.</div>
+
+<h4>The Problem JMM Solves</h4>
+<p>Modern CPUs have caches. Each core has its own L1/L2 cache. Without coordination, Thread A writes to a variable (updates its core's cache), but Thread B reads the <em>stale</em> value from main memory (or its own cache). The JMM specifies the rules for <strong>visibility</strong>.</p>
+
+<h4>Three Core Concepts</h4>
+
+<h5>Visibility</h5>
+<p>When does a write by one thread become visible to another? Without synchronization, there's no guarantee — Thread B might never see Thread A's write.</p>
+<p><strong>Solution:</strong> <code>volatile</code>, <code>synchronized</code>, or <code>Lock</code> operations establish visibility guarantees.</p>
+
+<h5>Atomicity</h5>
+<p>Which operations are indivisible? Reads and writes on <strong>references</strong> and <strong>primitives (except long/double)</strong> are guaranteed atomic. Everything else (long/double, compound operations like <code>i++</code>) is <em>not</em> atomic unless synchronized.</p>
+
+<h5>Ordering</h5>
+<p>Compilers and CPUs can reorder instructions for optimization. Without guarantees, this reordering can break your multithreaded logic. JMM defines <strong>happens-before</strong> rules that restrict reordering.</p>
+</div>
+
+<div class="cw">
+<div class="ch"><span>Without JMM guarantees</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">// Thread A                    // Thread B
+flag = true;                   while (!flag) {}  // may loop forever!
+data = 42;                     System.out.println(data); // may print 0!
+
+// Without JMM guarantees:
+// 1. Thread B may never see flag = true (visibility)
+// 2. Thread B may see flag = true but data = 0 (reordering)</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> JMM is the rule book. volatile, synchronized, Lock, AtomicInteger, and final are Java features that obey and use those rules to make multithreaded programs work correctly.</div>
+</div>
+
+<!-- 6. volatile -->
+<div class="c" id="volatile">
+<h3><a href="#volatile">6. volatile</a></h3>
+<p class="def">A keyword that tells the JVM: "Always read this from main memory, always write it to main memory — never cache it."</p>
+
+<div class="exp">
+<h4>What volatile Guarantees</h4>
+<ul>
+<li><strong>Visibility:</strong> A write to a volatile variable is immediately visible to all threads. No thread can keep a stale cached copy.</li>
+<li><strong>Ordering:</strong> Reads and writes to volatile variables cannot be reordered with each other or with surrounding non-volatile accesses (this is a stronger guarantee — it acts as a memory barrier).</li>
+</ul>
+
+<h4>What volatile Does NOT Guarantee</h4>
+<ul>
+<li><strong>Atomicity:</strong> <code>volatile int count++</code> is still not atomic. The read-modify-write is three separate operations.</li>
+<li>Use <code>volatile</code> for flags, status variables, and references where you read/write the whole value atomically.</li>
+</ul>
+
+<h4>When to Use volatile</h4>
+<p>Perfect for: completion flags (<code>volatile boolean running = true</code>), publish-check patterns, status enums. For counters or compound operations, use <code>synchronized</code> or <code>AtomicInteger</code>.</p>
+</div>
+
+<div class="cw">
+<div class="ch"><span>volatile pattern — stop flag</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">class Worker {
+  private volatile boolean running = true;
+
+  void stop() { running = false; }     // Write from Thread A
+
+  void work() {
+    while (running) {                  // Read from Thread B
+      // do work — guaranteed to see `running = false` immediately
+    }
+  }
+}</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> volatile = visibility + ordering. NOT atomicity. Use for flags, not counters.</div>
+</div>
+
+<!-- 7. synchronized -->
+<div class="c" id="synchronized">
+<h3><a href="#synchronized">7. synchronized</a></h3>
+<p class="def">The built-in mutual exclusion mechanism — ensures one thread at a time executes a critical section, with full visibility guarantees.</p>
+
+<div class="exp">
+<h4>What synchronized Guarantees</h4>
+<ul>
+<li><strong>Mutual Exclusion:</strong> Only one thread can hold the lock at a time. Other threads block.</li>
+<li><strong>Visibility:</strong> Everything a thread did <em>before</em> releasing the lock is visible to the thread that <em>acquires</em> the same lock. This is a full happens-before relationship.</li>
+<li><strong>Atomicity:</strong> The synchronized block executes as an indivisible unit from the perspective of other threads.</li>
+</ul>
+
+<h4>Two Forms</h4>
+<ul>
+<li><strong>Synchronized method:</strong> <code>synchronized void foo()</code> — locks <code>this</code> (instance method) or <code>ClassName.class</code> (static method).</li>
+<li><strong>Synchronized block:</strong> <code>synchronized(obj) { ... }</code> — locks any object you choose. More flexible.</li>
+</ul>
+
+<h4>How It's Implemented</h4>
+<p>In bytecode, <code>monitorenter</code> and <code>monitorexit</code> instructions. The JVM optimizes heavily (biased → lightweight → heavyweight locking). Uncontended synchronization is very cheap.</p>
+</div>
+
+<div class="cw">
+<div class="ch"><span>Synchronized usage</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">class Counter {
+  private int count = 0;
+
+  public synchronized void increment() { count++; }
+  // Locks "this" — mutual exclusion + visibility
+
+  public void decrement() {
+    synchronized(this) {
+      count--;
+    }
+  }
+  // Same effect, more explicit
+
+  public synchronized int getCount() { return count; }
+  // Also needs synchronized for visibility (read of volatile-like nature)
+}</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> synchronized = mutex + visibility + atomicity. In bytecode: monitorenter/monitorexit.</div>
+</div>
+
+<!-- 8. Happens-Before -->
+<div class="c" id="happens-before">
+<h3><a href="#happens-before">8. Happens-Before Rules</a></h3>
+<p class="def">Happens-Before is <strong>NOT</strong> a keyword. It is a rule inside the JMM that guarantees visibility and ordering of memory operations between threads.</p>
+
+<div class="exp">
+<div class="tip">
+<div class="tip-t">💡 First Thing to Know</div>
+<p>You will <strong>never</strong> write <code>happensBefore()</code> in code. It doesn't exist.</p>
+<p>Happens-Before is an <strong>invisible guarantee</strong> automatically created when you use <code>volatile</code>, <code>synchronized</code>, <code>Thread.start()</code>, <code>Thread.join()</code>, and other JMM features.</p>
+</div>
+
+<div class="analogy"><strong>School Analogy:</strong> 🏫 "A student cannot enter the exam hall until they submit their homework." You never write this rule yourself — the school already has it. Similarly, the JMM already has the Happens-Before rule.</div>
+
+<h4>Example 1: volatile</h4>
+
+<div class="cw">
+<div class="ch"><span>volatile creates a Happens-Before edge</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">class Test {
+    volatile boolean ready = false;
+
+    void writer() {
+        ready = true;   // Write
+        //      ↓
+        // (Happens-Before)
+        //      ↓
+    }
+
+    void reader() {
+        if (ready) {              // Read — guaranteed to see true
+            System.out.println("I can see true");
+        }
+    }
+}</pre>
+</div>
+
+<p><strong>JMM says:</strong> If Thread 2 sees <code>ready == true</code>, it is guaranteed to see the value written by Thread 1 — because <code>volatile</code> creates a Happens-Before relationship between write and read.</p>
+
+<h4>Example 2: synchronized</h4>
+
+<div class="cw">
+<div class="ch"><span>synchronized creates a Happens-Before edge</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">// Thread 1
+synchronized(lock) {
+    count++;
+}   // Unlock
+    //   ↓
+    // (Happens-Before)
+    //   ↓
+
+// Thread 2
+synchronized(lock) {  // Lock — guaranteed to see count from Thread 1
+    System.out.println(count);
+}</pre>
+</div>
+
+<p><strong>JMM says:</strong> If Thread 2 acquires the same lock <em>after</em> Thread 1 releases it, Thread 2 is guaranteed to see Thread 1's changes.</p>
+
+<h4>Example 3: Thread.start()</h4>
+
+<div class="cw">
+<div class="ch"><span>Thread.start() creates a Happens-Before edge</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">Thread t = new Thread(() -> {
+    System.out.println(number);  // Guaranteed to see 10
+});
+
+number = 10;
+//      ↓
+// (Happens-Before)
+//      ↓
+t.start();  // Child thread starts</pre>
+</div>
+
+<p><strong>JMM says:</strong> The child thread is <strong>guaranteed</strong> to see <code>number = 10</code> because <code>t.start()</code> creates a Happens-Before between the parent's writes and the child's first actions.</p>
+
+<h4>Example 4: Thread.join()</h4>
+
+<div class="cw">
+<div class="ch"><span>Thread.join() creates a Happens-Before edge</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">Thread t = new Thread(() -> {
+    result = 100;
+});
+
+t.start();
+
+t.join();
+//      ↑
+// (Happens-Before)
+//      ↑
+// Child thread finished all its work
+
+System.out.println(result);  // Guaranteed to print 100</pre>
+</div>
+
+<p><strong>JMM says:</strong> <code>t.join()</code> creates a Happens-Before edge — everything the child thread did is visible to the parent <em>after</em> join returns.</p>
+
+<h4>Summary Table</h4>
+
+<div style="overflow-x:auto;margin:12px 0">
+<table style="width:100%;border-collapse:collapse;font-size:.85rem">
+<tr style="border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03)">
+<th style="padding:8px;text-align:left">Java Code</th>
+<th style="padding:8px;text-align:left">Happens-Before Created?</th>
+</tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:8px">volatile write → volatile read</td><td style="padding:8px;color:#22c55e">✅ Yes</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:8px">unlock() → lock() (same lock)</td><td style="padding:8px;color:#22c55e">✅ Yes</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:8px">Thread.start()</td><td style="padding:8px;color:#22c55e">✅ Yes</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:8px">Thread.join()</td><td style="padding:8px;color:#22c55e">✅ Yes</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:8px">Class initialization</td><td style="padding:8px;color:#22c55e">✅ Yes</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.05)"><td style="padding:8px">final field initialization</td><td style="padding:8px;color:#22c55e">✅ Yes</td></tr>
+</table>
+</div>
+
+<h4>Easy Way to Remember</h4>
+<p>Imagine <strong>invisible arrows</strong> between threads:</p>
+
+<div class="dia">Thread 1
+x = 10;
+      ↓  Happens-Before ↓
+Thread 2
+print(x);   // 10 ✅ guaranteed
+
+// The arrow means:
+// "Everything above the arrow is guaranteed to be
+//  visible below the arrow."</div>
+
+<h4>⚠️ Important: It's NOT Automatic</h4>
+<p>Happens-Before does <strong>not</strong> happen automatically between any two threads:</p>
+
+<div class="cw">
+<div class="ch"><span>No Happens-Before = No guarantee</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">// Thread 1:
+x = 10;
+
+// Thread 2:
+System.out.println(x);   // ❌ No guarantee Thread 2 sees 10</pre>
+</div>
+
+<p>You need something that creates a Happens-Before relationship:</p>
+<ul>
+<li>✅ <code>volatile</code></li>
+<li>✅ <code>synchronized</code></li>
+<li>✅ <code>Lock</code></li>
+<li>✅ <code>Thread.start()</code></li>
+<li>✅ <code>Thread.join()</code></li>
+<li>✅ Other synchronization mechanisms</li>
+</ul>
+
+<h4>The Bridge Between Two Threads</h4>
+
+<div class="dia">Thread 1  ───────────────►  Thread 2
+                ?
+
+// How does Thread 2 know what Thread 1 changed?
+// Answer: Through the JMM's Happens-Before rules.
+
+// The bridge (?) is created by:
+// ✅ volatile
+// ✅ synchronized
+// ✅ Lock
+// ✅ Thread.start()
+// ✅ Thread.join()
+
+// Without one of these → ❌ No guaranteed bridge</div>
+
+<div class="cw">
+<div class="ch"><span>Without a bridge — no guarantee</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">Thread 1:
+x = 10;
+
+        ❌ No Happens-Before
+
+Thread 2:
+System.out.println(x);   // May print 10 or old value</pre>
+</div>
+
+<div class="cw">
+<div class="ch"><span>With volatile — guaranteed bridge</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">volatile int x;
+
+Thread 1:
+x = 10;
+
+        ↓ Happens-Before (created by volatile)
+
+Thread 2:
+System.out.println(x);   // Guaranteed to print 10</pre>
+</div>
+
+<div class="analogy"><strong>Correct mental model:</strong> The Happens-Before relationship is a rule of the Java Memory Model (JMM). It defines when changes made by one thread are guaranteed to be visible to another thread. <strong>JMM uses Happens-Before rules to connect two threads safely.</strong></div>
+
+<div class="dia">          JMM
+           │
+           ▼
+   Happens-Before Rules
+           │
+    ┌──────┴──────┐
+    │             │
+volatile    synchronized
+Lock         Thread.start()
+Thread.join()</div>
+
+<h4>Key Happens-Before Rules</h4>
+
+<h5>1. Program Order Rule</h5>
+<p>Within a thread, every action happens-before every later action in that thread's code order (as-if-serial semantics).</p>
+
+<h5>2. Monitor Lock Rule</h5>
+<p>An unlock on a monitor happens-before every subsequent lock on the <em>same</em> monitor. This is why <code>synchronized</code> provides visibility.</p>
+
+<h5>3. volatile Rule</h5>
+<p>A write to a volatile field happens-before every subsequent read of that same field.</p>
+
+<h5>4. Thread Start Rule</h5>
+<p>A call to <code>Thread.start()</code> happens-before any action in the started thread.</p>
+
+<h5>5. Thread Join Rule</h5>
+<p>All actions in a thread happen-before any other thread successfully returns from <code>join()</code> on that thread.</p>
+
+<h5>6. Transitivity</h5>
+<p>If A happens-before B, and B happens-before C, then A happens-before C.</p>
+</div>
+
+<div class="dia">synchronized(obj) {
+  x = 42;              // Write
+}                      // Unlock
+                       ↓ happens-before
+synchronized(obj) {    // Lock by another thread
+  System.out.println(x); // Guaranteed to see x = 42
+}
+
+volatile boolean flag = false;
+flag = true;           // Write
+                       ↓ happens-before
+if (flag) { ... }      // Read by another thread — sees true</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p>Happens-Before is a JMM guarantee that if Thread A writes data before a Happens-Before relationship, then Thread B is <strong>guaranteed</strong> to see those writes after the relationship. It ensures visibility and ordering between threads. You never write it in code — it is automatically created when you use <code>volatile</code>, <code>synchronized</code>, <code>Lock</code>, <code>Thread.start()</code>, or <code>Thread.join()</code>.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Happens-Before is an <strong>invisible guarantee</strong> from the JMM — not a keyword, not something you write. It ensures writes before the edge are visible to reads after the edge, provided you use the right synchronization.</div>
+</div>
+
+<!-- 9. Runtime Data Areas Deep Dive -->
+<div class="c" id="runtime-areas">
+<h3><a href="#runtime-areas">9. Runtime Data Areas Deep Dive</a></h3>
+<p class="def">A deeper look into the five memory areas — their internal structure, configuration, and common pitfalls.</p>
+
+<div class="exp">
+<h4>Heap In Detail</h4>
+<p>Divided into generations. Configurable with <code>-Xms</code> (initial size) and <code>-Xmx</code> (max size). If <code>-Xms</code> and <code>-Xmx</code> are equal, the JVM doesn't waste time growing/shrinking the heap. Use <code>-XX:NewRatio=2</code> to control Young vs Old size ratio. Use <code>-Xmn</code> to set Young Gen size explicitly.</p>
+
+<h4>Stack In Detail</h4>
+<p>Each thread gets a private stack (default ~1MB on 64-bit Linux). Use <code>-Xss256k</code> to reduce Stack size (saves memory for many-threaded apps like web servers). Each method call pushes a frame containing: local variables array, operand stack, frame data (constant pool reference, exception table).</p>
+
+<h4>Metaspace In Detail</h4>
+<p>Uses native memory (OS heap). Grows dynamically. Can be bounded with <code>-XX:MaxMetaspaceSize</code>. Contains: class metadata (Klass structure), method bytecode, constant pool, annotations. The class <code>Class</code> objects themselves live on the Heap (not in Metaspace).</p>
+
+<h4>PC Register</h4>
+<p>One word wide (32 or 64 bit). Holds the address of the JVM instruction being executed. For native methods, PC is undefined (null). The PC register is what makes thread resumption possible after context switches.</p>
+
+<h4>Native Method Stack</h4>
+<p>Used when Java code calls <code>native</code> methods via JNI. The native method stack is not managed by the JVM — it's managed by the C/C++ runtime. Native method stacks have their own error: <code>StackOverflowError</code> if the <em>native</em> stack overflows.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> The five areas serve different needs. Remember which are shared (Heap, Metaspace) and which are per-thread (Stack, PC, Native Stack).</div>
+</div>
+
+<!-- 10. Reference Types -->
+<div class="c" id="ref-types">
+<h3><a href="#ref-types">10. Reference Types</a></h3>
+<p class="def">Java has four reference types that control <em>how</em> the GC treats an object — from "don't touch it" to "collect it eagerly."</p>
+
+<div class="exp">
+<h4>1. Strong Reference</h4>
+<p>The normal kind: <code>MyObject obj = new MyObject()</code>. As long as a strong reference exists, the object is NEVER GC'd. This is what you use 99.9% of the time.</p>
+
+<h4>2. Soft Reference</h4>
+<p><code>SoftReference&lt;MyObject&gt; ref = new SoftReference&lt;&gt;(new MyObject());</code></p>
+<p>The GC will only reclaim the object if it <strong>needs memory</strong> (i.e., before throwing OutOfMemoryError). Perfect for caches — objects stay alive until memory pressure hits.</p>
+
+<h4>3. Weak Reference</h4>
+<p><code>WeakReference&lt;MyObject&gt; ref = new WeakReference&lt;&gt;(new MyObject());</code></p>
+<p>The GC can reclaim the object as soon as no strong references exist — <strong>even in the next GC cycle</strong>. Used by <code>WeakHashMap</code>, ThreadLocal, and various frameworks.</p>
+
+<h4>4. Phantom Reference</h4>
+<p><code>PhantomReference&lt;MyObject&gt; ref = new PhantomReference&lt;&gt;(obj, queue);</code></p>
+<p>The object has already been finalized and is about to be reclaimed. You cannot get the object back (phantom.get() always returns null). Used for <strong>post-mortem cleanup</strong> — e.g., freeing native resources when the Java object is collected.</p>
+
+<h4>Reference Queue Pattern</h4>
+<p>Soft, Weak, and Phantom references can be associated with a <code>ReferenceQueue</code>. When the reference object is enqueued (because the referent was collected), you can handle cleanup.</p>
+</div>
+
+<div class="cw">
+<div class="ch"><span>WeakReference example</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">WeakReference&lt;MyObject&gt; weak = new WeakReference&lt;&gt;(new MyObject());
+System.out.println(weak.get());  // MyObject instance
+System.gc();                     // Suggest GC
+System.out.println(weak.get());  // null — collected!</pre>
+</div>
+
+<div class="div" style="border:1px solid rgba(255,255,255,0.08);border-radius:8px;overflow:hidden;margin:12px 0">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;font-size:.8rem">
+<div style="padding:8px;background:rgba(6,182,212,0.1);font-weight:700;text-align:center">Strong</div>
+<div style="padding:8px;background:rgba(99,102,241,0.1);font-weight:700;text-align:center">Soft</div>
+<div style="padding:8px;background:rgba(244,63,94,0.1);font-weight:700;text-align:center">Weak</div>
+<div style="padding:8px;background:rgba(251,191,36,0.1);font-weight:700;text-align:center">Phantom</div>
+<div style="padding:8px;background:rgba(6,182,212,0.05);text-align:center">Never GC'd</div>
+<div style="padding:8px;background:rgba(99,102,241,0.05);text-align:center">GC'd before OOM</div>
+<div style="padding:8px;background:rgba(244,63,94,0.05);text-align:center">GC'd next cycle</div>
+<div style="padding:8px;background:rgba(251,191,36,0.05);text-align:center">Already finalized</div>
+</div>
+</div>
+
+<div class="ta"><strong>Key:</strong> Strong (always alive) → Soft (GC if needed) → Weak (GC eagerly) → Phantom (post-finalization).</div>
+</div>
+
+<!-- 11. Execution Engine -->
+<div class="c" id="exec-engine">
+<h3><a href="#exec-engine">11. Execution Engine</a></h3>
+<p class="def">The component that actually <em>executes</em> bytecode — using interpretation, compilation, or both.</p>
+
+<div class="exp">
+<h4>Interpreter</h4>
+<p>Executes bytecode <strong>one instruction at a time</strong>. No optimization — just read the instruction, decode it, execute it. Slow start, zero warmup. Used initially before the JIT kicks in.</p>
+
+<h4>JIT Compiler (Just-In-Time)</h4>
+<p>Monitors which methods are called frequently ("hot spots"). When a method crosses a threshold, the JIT compiles the entire method from bytecode to <strong>native machine code</strong>. The compiled native code is cached and reused. Future calls to that method run at full CPU speed.</p>
+
+<h5>Two JIT Tiers (HotSpot):</h5>
+<ul>
+<li><strong>C1 (Client Compiler):</strong> Fast compilation, <em>less</em> optimization. Used for quick warmup or when -client flag is used. Good for desktop apps.</li>
+<li><strong>C2 (Server Compiler):</strong> Slower compilation, <strong>aggressive</strong> optimization (inlining, loop unrolling, dead code elimination). Used for long-running server apps.</li>
+<li><strong>Tiered Compilation (default since Java 8):</strong> Starts with C1 for fast warmup, then escalates to C2 for peak performance. Best of both worlds.</li>
+</ul>
+
+<h4>HotSpot Detection</h4>
+<p>The JVM counts method invocations and loop back-edges. When a method's count reaches a threshold (typically 10,000 invocations for C2), it's compiled. This is called the "hot spot" — hence the name HotSpot JVM.</p>
+</div>
+
+<div class="dia">Bytecode ──► Interpreter (slow, immediate)
+                  │
+Hot method! ──► C1 Compiler (fast, light optimizations)
+                  │
+Still hot? ──► C2 Compiler (slow, aggressive optimizations)
+                  │
+            Native Code (fast!)</div>
+
+<div class="ta"><strong>Key:</strong> Interpreter starts fast. JIT (C1→C2) makes hot methods run at native speed. Tiered compilation = best startup + best peak perf.</div>
+</div>
+
+<!-- 12. Escape Analysis -->
+<div class="c" id="escape-analysis">
+<h3><a href="#escape-analysis">12. Escape Analysis</a></h3>
+<p class="def">A JIT optimization that determines whether an object is used only within a single method (does not "escape").</p>
+
+<div class="exp">
+<h4>What It Does</h4>
+<p>The JIT compiler analyzes object usage to determine if the object's reference is ever passed outside the current method or thread. If the object doesn't escape, the JIT can apply powerful optimizations.</p>
+
+<h4>Three Optimizations from Escape Analysis</h4>
+
+<h5>1. Stack Allocation</h5>
+<p>If an object doesn't escape the method, the JIT can allocate it on the <strong>Stack</strong> instead of the Heap. Stack allocation is orders of magnitude faster (no GC pressure, automatic cleanup on method return).</p>
+
+<h5>2. Scalar Replacement</h5>
+<p>The JIT can completely eliminate the object and store its fields as individual local variables. Instead of a <code>Point {int x, int y}</code> object, the JIT uses <code>int x, int y</code> on the stack. Same result, zero overhead.</p>
+
+<h5>3. Lock Elision (Synchronization Elimination)</h5>
+<p>If a synchronized object is only used within one thread (doesn't escape), the JIT removes the lock entirely. No point synchronizing on an object that no other thread can see.</p>
+</div>
+
+<div class="cw">
+<div class="ch"><span>Escape Analysis — what gets optimized</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">// This object DOES NOT escape — optimized!
+int sum() {
+  Point p = new Point(3, 4);  // Stack allocated or scalar replaced
+  return p.x + p.y;
+}
+
+// This object ESCAPES — must be on heap
+int sum(Point p) {
+  return p.x + p.y;  // p came from outside, can't stack allocate
+}</pre>
+</div>
+
+<div class="ta"><strong>Key:</strong> Escape Analysis enables stack allocation, scalar replacement, and lock elision — all invisible optimizations that make your code faster without changing it.</div>
+</div>
+
+<!-- 13. TLAB -->
+<div class="c" id="tlab">
+<h3><a href="#tlab">13. TLAB — Thread Local Allocation Buffer</a></h3>
+<p class="def">A per-thread slice of Eden that allows lock-free object allocation — critical for multithreaded performance.</p>
+
+<div class="exp">
+<h4>The Problem TLAB Solves</h4>
+<p>Without TLAB, every <code>new</code> in any thread would need to compete for the same Eden pointer. This would require synchronization (a lock or CAS) on every allocation — terrible for performance.</p>
+
+<h4>How TLAB Works</h4>
+<p>Each thread is given a small, private slice of Eden (the TLAB). When a thread creates an object, it just bumps a pointer within its own TLAB — <strong>no synchronization needed</strong>. When the TLAB is full, the thread requests a new one from Eden (this requires synchronization, but it's rare — not per-allocation).</p>
+
+<h4>TLAB Behavior</h4>
+<ul>
+<li><strong>Size:</strong> ~1% of Eden by default. Adjusted dynamically by the JVM.</li>
+<li><strong>Visibility:</strong> Configurable with <code>-XX:+UseTLAB</code> (enabled by default).</li>
+<li><strong>Large objects:</strong> Objects too large for the TLAB are allocated directly in Eden (not wasting TLAB space).</li>
+<li><strong>Waste:</strong> Remaining TLAB space at GC time is wasted (but small).</li>
+</ul>
+</div>
+
+<div class="dia">┌──────────────────────────────────────────────────────┐
+│                      Eden                             │
+├──────────┬──────────┬──────────┬──────────────────────┤
+│ TLAB A   │ TLAB B   │ TLAB C   │ Remaining Eden       │
+│          │          │          │ (shared)             │
+│ Thread A │ Thread B │ Thread C │                      │
+│ lock-free│ lock-free│ lock-free│ needs sync           │
+└──────────┴──────────┴──────────┴──────────────────────┘</div>
+
+<div class="ta"><strong>Key:</strong> TLAB = per-thread allocation buffer in Eden. Enables lock-free <code>new</code>. Enabled by default.</div>
+</div>
+
+<!-- █████████████████████████████████████████ -->
+<!-- ███  ADVANCED TOPICS                  ███ -->
+<!-- █████████████████████████████████████████ -->
+
+<h2 class="sh">Advanced JVM Topics <span class="bdg b-adv">Senior Level</span></h2>
+
+<!-- 1. G1 GC -->
+<div class="c" id="g1">
+<h3><a href="#g1">1. G1 GC Internals</a></h3>
+<p class="def">G1 divides the heap into small regions and collects the dirtiest ones first — hence "Garbage-First." Default GC since Java 9.</p>
+
+<div class="exp">
+<h4>How G1 Works</h4>
+<p>Instead of fixed Young/Old generations, G1 divides the heap into <strong>regions</strong> (~1MB–32MB, typically 2048 total). A region can be Eden, Survivor, Old, or Humongous (for objects > 50% of region size). G1 collects the regions with the most garbage first — predictable pause times.</p>
+
+<div class="analogy"><strong>Analogy:</strong> 🧹 Instead of cleaning the whole building, G1 cleans the messiest rooms first. Each room (region) is small, so cleaning takes the same time regardless of building size.</div>
+
+<h4>Key Phases</h4>
+<ul>
+<li><strong>Young GC:</strong> Evacuates live objects from Young regions to Survivor regions. Stop-the-world but fast (regions are small).</li>
+<li><strong>Concurrent Marking:</strong> Traces live objects in Old regions while the application continues running.</li>
+<li><strong>Mixed GC:</strong> Evacuates a set of regions (mostly Old with highest garbage) — the "Garbage-First" part. This is what keeps pauses predictable.</li>
+<li><strong>Full GC:</strong> Only if concurrent collection can't keep up. Single-threaded, rare.</li>
+</ul>
+
+<h4>Key Parameters</h4>
+<ul>
+<li><code>-XX:+UseG1GC</code> (default since Java 9)</li>
+<li><code>-XX:MaxGCPauseMillis=200</code> (target pause time, default 200ms)</li>
+<li><code>-XX:G1HeapRegionSize=4m</code> (region size)</li>
+<li><code>-XX:InitiatingHeapOccupancyPercent=45</code> (IHOP — when to start concurrent marking)</li>
+</ul>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Thinking G1 eliminates all pauses. G1 still has stop-the-world phases (Young GC, Mixed GC) — it just keeps them short (default target 200ms).</div>
+</div>
+
+<div class="dia">Heap as G1 regions:
+┌────┬────┬────┬────┬────┬────┬────┬────┐
+│ E  │ E  │ S  │ O  │ O  │ H  │ O  │  E │
+├────┼────┼────┼────┼────┼────┼────┼────┤
+│ O  │ O  │ O  │ E  │ O  │  O │ S  │  E │
+└────┴────┴────┴────┴────┴────┴────┴────┘
+ E=Eden  S=Survivor  O=Old  H=Humongous
+
+G1 collects regions with the most garbage first.</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "Explain how G1 GC works."</strong></p>
+<p>G1 divides the heap into small regions (~1-32MB, ~2048 total) and collects the ones with the most garbage first — hence "Garbage-First". It aims for predictable pause times, default 200ms.</p>
+<p><em>If they dig deeper:</em> Mention the phases — Young GC → Concurrent Marking (triggered at 45% IHOP) → Mixed GC → Full GC (rare). G1 is the default since Java 9.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> G1 = region-based, collects garbage-first, pause-time controlled. Default GC since Java 9.</div>
+</div>
+
+<!-- 2. ZGC -->
+<div class="c" id="zgc">
+<h3><a href="#zgc">2. ZGC Internals</a></h3>
+<p class="def">ZGC aims for <strong>&lt;1ms pauses</strong> regardless of heap size — even up to 16TB. Uses colored pointers + load barriers.</p>
+
+<div class="exp">
+<h4>What Makes ZGC Special</h4>
+<ul>
+<li><strong>Pause times under 1ms:</strong> Regardless of heap size (tested up to 16TB). This is the key differentiator.</li>
+<li><strong>Concurrent almost everything:</strong> Marking, reference processing, relocation — all concurrent. Only a tiny initial/stop phase is STW.</li>
+<li><strong>Colored pointers:</strong> ZGC uses unused bits in 64-bit pointers (48 bits for address, remaining bits for metadata) to track object state without object header overhead.</li>
+<li><strong>Load barriers:</strong> Instead of stopping the world to update references, ZGC uses load barriers on pointer access — if the thread reads a "bad" (pre-relocation) pointer, the barrier fixes it.</li>
+</ul>
+
+<div class="analogy"><strong>Analogy:</strong> 🚗 Highway with express lane — traffic (your app) keeps moving while construction (GC relocation) happens in parallel. The load barrier is like a GPS that auto-reroutes when a road changes.</div>
+
+<h4>ZGC Phases</h4>
+<ol>
+<li><strong>Mark Start (STW):</strong> Very short pause (~microseconds). Marks GC roots.</li>
+<li><strong>Concurrent Mark:</strong> Trace object graph while app runs.</li>
+<li><strong>Mark End (STW):</strong> Short pause. Process remaining references.</li>
+<li><strong>Concurrent Relocation:</strong> Move objects while app runs. The load barrier handles redirected references.</li>
+<li><strong>Concurrent Remap:</strong> Update old references to new locations.</li>
+</ol>
+
+<p>Enable: <code>-XX:+UseZGC</code> (available since Java 15, production since Java 17).</p>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Thinking ZGC is for all apps. ZGC trades throughput for low-latency — your app may run slightly slower overall, but pauses stay under 1ms.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What makes ZGC different from G1?"</strong></p>
+<p>ZGC keeps GC pauses under 1ms regardless of heap size, even up to 16TB. It uses colored pointers (extra bits in 64-bit pointers) and load barriers to relocate objects concurrently without stopping the application.</p>
+<p><em>If they dig deeper:</em> ZGC phases are mostly concurrent — only Mark Start and Mark End are very short STW pauses (microseconds). Available since Java 15, production-ready in Java 17.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> ZGC = sub-millisecond pauses at any heap size. Colored pointers + load barriers enable concurrent relocation. Trade-off: slightly lower throughput.</div>
+</div>
+
+<!-- 3. Shenandoah -->
+<div class="c" id="shenandoah">
+<h3><a href="#shenandoah">3. Shenandoah GC</a></h3>
+<p class="def">Shenandoah moves objects while your app is still running — no long pauses. Uses a Brooks pointer in the object header.</p>
+
+<div class="exp">
+<h4>Shenandoah vs ZGC</h4>
+<ul>
+<li><strong>Similar:</strong> Both aim for low-pause, concurrent GC with large heaps.</li>
+<li><strong>Different approach:</strong> Shenandoah doesn't use colored pointers. Instead, it uses a <strong>Brooks pointer</strong> (a forwarding pointer in the object header) and a write barrier.</li>
+<li><strong>Brooks Pointer:</strong> A pointer in the object header that points to the "current" copy of the object. During relocation, the forwarding pointer is updated — all future accesses go to the new location.</li>
+<li><strong>Availability:</strong> Shenandoah was developed by Red Hat. Available in OpenJDK builds (not in Oracle JDK). Enable: <code>-XX:+UseShenandoahGC</code>.</li>
+</ul>
+
+<div class="analogy"><strong>Analogy:</strong> 🚚 Moving company — instead of stopping everyone while moving furniture, put a forwarding address (Brooks pointer) on the old location. Anyone looking for the object gets auto-directed to the new spot.</div>
+
+<h4>Phases</h4>
+<ol>
+<li>Concurrent Marking (with app running)</li>
+<li>Concurrent Evacuation (move objects while app runs)</li>
+<li>Concurrent Update References (fix roots and pointers)</li>
+</ol>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Assuming Shenandoah and ZGC are interchangeable. Shenandoah is OpenJDK-only (not in Oracle JDK) and adds overhead to <em>every</em> object access via the Brooks pointer (ZGC only affects reads via load barriers).</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "Shenandoah vs ZGC — what's the difference?"</strong></p>
+<p>Both aim for ultra-low-pause GC. Shenandoah uses a Brooks pointer (forwarding address stored in the object header) with a write barrier. ZGC uses colored pointers (extra bits in 64-bit addresses) with a load barrier. Shenandoah is available in OpenJDK but not Oracle JDK.</p>
+<p><em>If they dig deeper:</em> Shenandoah's Brooks pointer adds overhead to every object access (read + write), while ZGC's load barrier only affects reads. Enable with <code>-XX:+UseShenandoahGC</code>.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Shenandoah = concurrent compaction via Brooks pointer. ~10ms pause target. OpenJDK only.</div>
+</div>
+
+<!-- 4. GC Tuning -->
+<div class="c" id="gc-tuning">
+<h3><a href="#gc-tuning">4. GC Tuning</a></h3>
+<p class="def">You can only pick <strong>TWO of three</strong>: throughput, low-pause, small memory. Choose wisely and measure first.</p>
+
+<div class="exp">
+<h4>The Three Goals (Pick Two)</h4>
+<ul>
+<li><strong>Throughput:</strong> Maximize application work time. Minimize GC time. Large heap, infrequent GCs.</li>
+<li><strong>Latency (Pause Time):</strong> Minimize GC pause duration. Tuned GCs, concurrent collectors.</li>
+<li><strong>Memory Footprint:</strong> Minimize heap size. More GCs, more frequent collection.</li>
+</ul>
+
+<div class="analogy"><strong>Analogy:</strong> 🍳 Restaurant kitchen — fast service (throughput) vs perfect plating (low-latency) vs small kitchen (memory footprint). You can only excel at two.</div>
+
+<h4>Heap Sizing Rules of Thumb</h4>
+<ul>
+<li>Set <code>-Xms</code> equal to <code>-Xmx</code> to avoid JVM heap resizing overhead.</li>
+<li>In a container: <code>-Xmx</code> should be ~75% of container memory limit (leave room for Metaspace, Stack, native).</li>
+<li>For G1: target pause time <code>-XX:MaxGCPauseMillis=200</code>. Tune IHOP <code>-XX:InitiatingHeapOccupancyPercent=45</code>.</li>
+<li>For ZGC/Shenandoah: minimal tuning needed — they're designed to "just work."</li>
+<li>GC logs: <code>-Xlog:gc*:file=gc.log:time,uptime,level,tags</code> (Java 9+).</li>
+</ul>
+
+<h4>Common Tuning Flow</h4>
+<ol>
+<li>Measure current GC behavior (throughput, pause time, frequency).</li>
+<li>Identify the problem: too many Full GCs? Long pauses? Low throughput?</li>
+<li>Fix: increase heap (<code>-Xmx</code>), switch GC algorithm, tune region sizes, adjust tenuring threshold.</li>
+<li>Measure again. Iterate.</li>
+</ol>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Tuning without measuring first. Always check GC logs before changing flags, and set <code>-Xms</code> = <code>-Xmx</code> to avoid JVM resizing overhead.</div>
+</div>
+
+<div class="cw">
+<div class="ch"><span>GC flags for a typical web server</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">-Xms4g -Xmx4g
+-XX:+UseG1GC
+-XX:MaxGCPauseMillis=200
+-XX:ParallelGCThreads=4
+-XX:ConcGCThreads=2
+-XX:+PrintGCDetails -XX:+PrintGCDateStamps
+-Xloggc:/var/log/gc.log</pre>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "How do you approach GC tuning?"</strong></p>
+<p>Pick 2 of 3: throughput, low-latency, small memory. Start by reading GC logs to identify the actual problem, then choose the right GC algorithm, set <code>-Xms</code> = <code>-Xmx</code>, and tune pause-time targets. Measure before and after every change.</p>
+<p><em>If they dig deeper:</em> For web services start with G1 and MaxGCPauseMillis=200. Only switch to ZGC if pauses exceed your SLAs. Never tune without data — always use GC logs and tools like GCeasy.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Tuning = trade-offs between throughput, latency, and memory. Set Xms=Xmx, measure first, then tune.</div>
+</div>
+
+<!-- 5. JVM Startup Parameters -->
+<div class="c" id="jvm-params">
+<h3><a href="#jvm-params">5. JVM Startup Parameters</a></h3>
+<p class="def">JVM flags are like car settings — <code>-X</code> is the fuel tank, <code>-XX</code> is the engine tuning. Start with memory, then GC, then debugging.</p>
+
+<div class="exp">
+<h4>Memory Parameters</h4>
+<ul>
+<li><code>-Xms</code> — Initial heap size (e.g., <code>-Xms512m</code>)</li>
+<li><code>-Xmx</code> — Maximum heap size (e.g., <code>-Xmx4g</code>)</li>
+<li><code>-Xmn</code> — Young Generation size (e.g., <code>-Xmn1g</code>)</li>
+<li><code>-Xss</code> — Stack size per thread (e.g., <code>-Xss256k</code>)</li>
+<li><code>-XX:MaxMetaspaceSize</code> — Maximum Metaspace size (default: unlimited)</li>
+<li><code>-XX:MaxDirectMemorySize</code> — Maximum direct (off-heap) memory</li>
+</ul>
+
+<h4>GC Parameters</h4>
+<ul>
+<li><code>-XX:+UseG1GC</code>, <code>-XX:+UseZGC</code>, <code>-XX:+UseShenandoahGC</code> — GC selection</li>
+<li><code>-XX:+UseParallelGC</code> — Parallel (throughput) GC (default before Java 9)</li>
+<li><code>-XX:+UseSerialGC</code> — Single-threaded GC (small, client apps)</li>
+<li><code>-XX:MaxGCPauseMillis=200</code> — Target pause time</li>
+</ul>
+
+<h4>Debugging Parameters</h4>
+<ul>
+<li><code>-XX:+HeapDumpOnOutOfMemoryError</code> — Auto heap dump on OOM</li>
+<li><code>-XX:HeapDumpPath=/path/to/dump</code> — Where to write the dump</li>
+<li><code>-Xlog:gc*:file=gc.log</code> — GC logging (Java 9+ unified logging)</li>
+<li><code>-XX:+PrintConcurrentLocks</code> — Print concurrent locks in thread dumps</li>
+</ul>
+
+<h4>Behavior Parameters</h4>
+<ul>
+<li><code>-server</code> / <code>-client</code> — Select JIT compiler tier (mostly ignored now)</li>
+<li><code>-XX:+UseCompressedOops</code> — Compress object references (32-bit) for heaps &lt;32GB</li>
+<li><code>-XX:+AlwaysPreTouch</code> — Pre-touch all heap pages at startup (improves runtime perf at cost of startup time)</li>
+</ul>
+
+<div class="analogy"><strong>Analogy:</strong> 🚗 Car dashboard — memory (<code>-X</code>) = fuel tank, GC (<code>-XX</code>) = transmission tuning, debug flags = dashboard warning lights.</div>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Using <code>-Xms</code> much smaller than <code>-Xmx</code>. The JVM wastes CPU cycles growing the heap at runtime. Always set them equal in production. Also, <code>jstack</code> and <code>jmap</code> are deprecated in modern JDK — use <code>jcmd</code> instead.</div>
+</div>
+
+<div class="cw">
+<div class="ch"><span>Production JVM flags example</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">java -Xms4g -Xmx4g \
+     -Xss512k \
+     -XX:+UseG1GC \
+     -XX:MaxGCPauseMillis=200 \
+     -XX:+HeapDumpOnOutOfMemoryError \
+     -XX:HeapDumpPath=/opt/app/dumps \
+     -Xlog:gc*:file=/opt/app/logs/gc.log:time,uptime \
+     -jar myapp.jar</pre>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What JVM flags do you use in production?"</strong></p>
+<p>Set <code>-Xms</code> = <code>-Xmx</code> to avoid resizing overhead, use <code>-XX:+UseG1GC</code> (default since Java 9), enable <code>-XX:+HeapDumpOnOutOfMemoryError</code> for diagnostics, and add GC logging with <code>-Xlog:gc*</code>. For containers, set <code>-Xmx</code> to ~75% of the container memory limit.</p>
+<p><em>If they dig deeper:</em> Mention <code>-XX:+UseCompressedOops</code> saves 4 bytes per reference for heaps under 32GB, and <code>-XX:+AlwaysPreTouch</code> for consistent runtime performance at the cost of slower startup.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> <code>-X</code> = non-standard. <code>-XX:</code> = developer options. Start with memory, then GC, then debugging flags. Set Xms = Xmx in production.</div>
+</div>
+
+<!-- 6. Object Header -->
+<div class="c" id="object-header">
+<h3><a href="#object-header">6. Object Header Structure</a></h3>
+<p class="def">Every Java object has a "passport" (Mark Word) and an "ID card" (Klass Pointer) before its actual data — 12-16 bytes overhead per object.</p>
+
+<div class="exp">
+<h4>Mark Word (8 bytes on 64-bit)</h4>
+<p>The Mark Word stores a combination of data, depending on the object's current state:</p>
+<ul>
+<li><strong>Identity hashcode:</strong> Lazily computed (only when <code>System.identityHashCode()</code> is called).</li>
+<li><strong>GC information:</strong> Age (tenuring counter for Young GC), GC forwarding pointer (for copying collectors).</li>
+<li><strong>Lock state:</strong> Biased locking thread ID, lightweight lock (displaced mark), or heavyweight lock (monitor pointer).</li>
+</ul>
+
+<h4>Klass Pointer (4 or 8 bytes)</h4>
+<p>A pointer to the class metadata in Metaspace. This is how the JVM knows what <em>type</em> an object is — when you do <code>instanceof</code> or call a virtual method, it looks at the Klass Pointer to find the method table. With <strong>Compressed OOPs</strong> (<code>-XX:+UseCompressedClassPointers</code>), this is 4 bytes for heaps under 32GB.</p>
+
+<h4>Padding + Fields</h4>
+<p>After the header comes the object's instance fields (aligned to 8-byte boundaries). The entire object size is padded to an 8-byte multiple for efficient memory access.</p>
+
+<div class="analogy"><strong>Analogy:</strong> 🛂 Passport (Mark Word) = identity (hash), age (GC age), travel status (lock state). ID card (Klass Pointer) = nationality (class type). Then your baggage (actual fields).</div>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Ignoring object header overhead. A 12-16 byte header on millions of objects adds significant memory pressure. For cache-heavy apps, every byte matters — use <code>-XX:+UseCompressedOops</code> to reduce Klass Pointer to 4 bytes.</div>
+</div>
+
+<div class="dia">┌──────────────────────────────────────────────┐
+│           Object Layout (64-bit)              │
+├──────────────────────────────────────────────┤
+│  Mark Word (8 bytes)                          │
+│  ┌─ identity hashcode (25 bits)              │
+│  ├─ GC age (4 bits)                          │
+│  ├─ lock state (2 bits)                      │
+│  └─ biased thread (23 bits, if biased)       │
+├──────────────────────────────────────────────┤
+│  Klass Pointer (4 bytes with compressed)     │
+├──────────────────────────────────────────────┤
+│  Instance Fields                              │
+│  ┌─ field1 (4 bytes)                         │
+│  ├─ field2 (8 bytes)                          │
+│  └─ ...                                       │
+├──────────────────────────────────────────────┤
+│  Padding (to 8-byte boundary)                 │
+└──────────────────────────────────────────────┘</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What's inside a Java object header?"</strong></p>
+<p>Every object has a Mark Word (8 bytes: identity hashcode, GC age, lock state) and a Klass Pointer (4 bytes with compressed OOPs, 8 without). That's 12-16 bytes overhead before any actual fields.</p>
+<p><em>If they dig deeper:</em> You can inspect object layout using the JOL (Java Object Layout) tool. With compressed OOPs enabled (default for heaps under 32GB), references take 4 bytes instead of 8.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Object = Mark Word (8B, metadata) + Klass Pointer (4-8B, type info) + Fields + Padding.</div>
+</div>
+
+<!-- 7. Locking -->
+<div class="c" id="locking">
+<h3><a href="#locking">7. Locking: Biased → Lightweight → Heavyweight</a></h3>
+<p class="def"><code>synchronized</code> starts free and only gets expensive when there's real contention — it escalates from biased to lightweight to heavyweight.</p>
+
+<div class="exp">
+<h4>Level 1: Biased Locking</h4>
+<p><strong>For:</strong> Objects locked by only one thread (the common case).</p>
+<p>The first time a thread locks an object, the JVM records the thread's ID in the Mark Word (biased toward that thread). Subsequent locks by the <em>same</em> thread cost almost nothing — just a quick check of the thread ID. This is why uncontended <code>synchronized</code> is very cheap.</p>
+
+<h4>Level 2: Lightweight Locking (CAS-based)</h4>
+<p><strong>For:</strong> When a second thread tries to acquire the lock (contention begins).</p>
+<p>The bias is revoked. The locking thread uses CAS (Compare-And-Swap) to store a lock record in the Mark Word. If the CAS succeeds, the thread holds the lock. If it fails (contention), it spins briefly before inflating.</p>
+
+<h4>Level 3: Heavyweight Locking (OS Monitor)</h4>
+<p><strong>For:</strong> Long-lasting contention.</p>
+<p>The lock becomes an OS-level mutex. Threads that can't acquire the lock are <strong>blocked</strong> (put to sleep by the OS scheduler) — no spinning, no CPU waste. When the lock is released, the OS wakes up waiting threads.</p>
+
+<div class="analogy"><strong>Analogy:</strong> ☕ Biased = using your own coffee mug at your desk. Lightweight = asking "anyone using this?" and putting a sticky note. Heavyweight = reserving the conference room with the office manager — slower but formal.</div>
+
+<h4>Lock Escalation Path</h4>
+<p>Biased → Lightweight (CAS spin) → Heavyweight (OS mutex). This is <strong>one-way</strong>: locks can be upgraded but never downgraded.</p>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Assuming <code>synchronized</code> is always slow. In Java 8, biased locking made uncontended <code>synchronized</code> nearly free. However, biased locking was <strong>disabled in JDK 15+</strong> because the complexity wasn't worth it for modern thread-pool-based applications.</div>
+</div>
+
+<div class="dia">Biased Locking  ──►  Lightweight (CAS)  ──►  Heavyweight (OS)
+ (one thread)       (brief contention)        (real contention)</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "How does <code>synchronized</code> work inside the JVM?"</strong></p>
+<p>It uses lock escalation: Biased (records thread ID in the Mark Word, nearly free) → Lightweight (CAS on the Mark Word) → Heavyweight (OS mutex, threads sleep). It starts cheap and only gets expensive under real contention. Escalation is one-way only.</p>
+<p><em>If they dig deeper:</em> Biased locking was disabled in JDK 15+ because modern apps use thread pools where one thread rarely holds a lock long enough to benefit from biasing.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Synchronized optimizes for the common case (no contention). Escalation: Biased → Lightweight → Heavyweight. One-way only. Biased locking disabled since JDK 15.</div>
+</div>
+
+<!-- 8. Safepoints -->
+<div class="c" id="safepoints">
+<h3><a href="#safepoints">8. Safepoints</a></h3>
+<p class="def">Safepoints are where ALL threads freeze so the JVM can do maintenance — like a factory-wide safety drill.</p>
+
+<div class="exp">
+<h4>What Is a Safepoint?</h4>
+<p>A safepoint is a point where the JVM knows the state of all threads is consistent enough to perform operations like GC (finding all root references). At a safepoint, each thread has its stack frame information up to date.</p>
+
+<div class="analogy"><strong>Analogy:</strong> 🏭 Factory drill — all workers stop exactly where they are, check their surroundings, and report in. Once everyone is accounted for, the maintenance crew (GC) can safely work.</div>
+
+<h4>How Threads Reach Safepoints</h4>
+<ul>
+<li><strong>Interpreted methods:</strong> Check a safepoint flag at every method entry and backward branch.</li>
+<li><strong>JIT-compiled code:</strong> Inserts safepoint polls at method returns and loop back-edges. These polls read a memory page that is made inaccessible when safepoint is needed — the thread traps into the JVM.</li>
+</ul>
+
+<h4>Why Safepoints Matter</h4>
+<ul>
+<li><strong>GC:</strong> Before starting a GC cycle, all threads must reach a safepoint so the GC can see the full object graph.</li>
+<li><strong>Deoptimization:</strong> When a JIT-compiled method needs to be "uncompiled," all threads must stop.</li>
+<li><strong>Thread dumps:</strong> <code>jstack</code> forces a global safepoint.</li>
+<li><strong>Biased locking revoke:</strong> Needs a safepoint to safely change the Mark Word.</li>
+</ul>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Writing long loops without method calls. The JVM can't reach a safepoint inside a tight loop — it delays GC and causes long pauses. Add safepoint polls or yield points in compute-heavy loops.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What is a safepoint and why does it matter?"</strong></p>
+<p>A safepoint is where all threads pause so the JVM can do GC, deoptimization, or thread dumps. Threads check for safepoint requests at method boundaries and loop back-edges. Long safepoint pauses are usually caused by <code>System.gc()</code>, biased locking revocation, or threads stuck in tight loops without safepoint polls.</p>
+<p><em>If they dig deeper:</em> Use <code>-XX:+PrintSafepointStatistics</code> to diagnose long safepoints, and <code>-XX:GuaranteedSafepointInterval</code> to control the max time between safepoints.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Safepoints = all threads pause for GC/deopt/dumps. Triggered via safepoint polls at method boundaries and loop backs.</div>
+</div>
+
+<!-- 9. Escape Analysis Internals -->
+<div class="c" id="escape-details">
+<h3><a href="#escape-details">9. Escape Analysis Internals</a></h3>
+<p class="def">The JIT checks if an object "escapes" the method. If it stays inside, the JIT can stack-allocate, scalar-replace, or elide locks.</p>
+
+<div class="exp">
+<div class="analogy"><strong>Analogy:</strong> 📚 Library book — if a book never leaves the library, you don't need to check it out formally (stack allocation). You can just keep it on your desk (scalar replacement) and skip the checkout process (lock elision).</div>
+
+<h4>Analysis Algorithm</h4>
+<p>The JIT performs a flow-sensitive, interprocedural analysis. It tracks all references to an object and checks:</p>
+<ul>
+<li><strong>Assigned to a field of another object?</strong> → Global escape.</li>
+<li><strong>Returned from the method?</strong> → Arg escape.</li>
+<li><strong>Passed to another method?</strong> → Depends on whether that method stores/returns it.</li>
+<li><strong>Stored in a static field?</strong> → Global escape.</li>
+<li><strong>Stored in a thread-local field visible to others?</strong> → Thread escape.</li>
+</ul>
+
+<h4>Three Optimizations Enabled</h4>
+<ul>
+<li><strong>Stack Allocation:</strong> Object lives on the stack — zero GC pressure, auto-cleaned on method return.</li>
+<li><strong>Scalar Replacement:</strong> Object is eliminated entirely — fields become local variables on the stack.</li>
+<li><strong>Lock Elision:</strong> <code>synchronized</code> on a non-escaping object is removed — no point locking what no other thread sees.</li>
+</ul>
+
+<h4>Limitations</h4>
+<ul>
+<li>Only works for objects created <em>within</em> the method (not parameters).</li>
+<li>Limited by virtual dispatch — if JIT can't determine which method runs, it assumes the worst.</li>
+<li>Arrays often prevent escape analysis (hard to track aliasing).</li>
+</ul>
+
+<h4>How to Verify</h4>
+<p>Use <code>-XX:+PrintEscapeAnalysis</code> and <code>-XX:+EliminateAllocations</code>. Enabled by default.</p>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Assuming all local objects are stack-allocated. Escape Analysis only works in C2 (server) compiler mode and only for objects that provably don't leave the method. If a reference is passed to another method, it's assumed to escape.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What is escape analysis?"</strong></p>
+<p>The JIT checks if an object's reference leaves the current method or thread. If it doesn't escape, three optimizations kick in: stack allocation (no GC pressure), scalar replacement (store fields as local variables), and lock elision (remove unnecessary synchronization).</p>
+<p><em>If they dig deeper:</em> Escape Analysis is limited by virtual dispatch — if the JIT can't determine which method implementation will be called, it assumes the object escapes. Arrays also tend to prevent escape analysis due to aliasing complexity.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> EA tracks object references to determine if they leave the method/thread. Enables stack allocation, scalar replacement, and lock elision.</div>
+</div>
+
+<!-- 10. JIT Optimizations -->
+<div class="c" id="jit-opt">
+<h3><a href="#jit-opt">10. JIT Optimizations</a></h3>
+<p class="def">The JIT watches your code while it runs and rewrites the hot parts to be as fast as C. Like a sports coach analyzing game footage and rewriting the playbook.</p>
+
+<div class="exp">
+<div class="analogy"><strong>Analogy:</strong> 🏋️ Coach watches game footage — finds slow parts (cold methods keep interpreting), identifies star players (hot methods get compiled to native), and rewrites the playbook (inlining, loop unrolling) for maximum speed.</div>
+
+<h4>1. Method Inlining — #1 Most Important</h4>
+<p>Instead of calling a method (push frame, execute, pop frame), the JIT copies the method's code directly into the caller. This eliminates call overhead and enables <em>further</em> optimizations.</p>
+<ul>
+<li><strong>Trivial inlining:</strong> Getters, setters, small methods — always inlined.</li>
+<li><strong>Inlining threshold:</strong> Default 35 bytes of bytecode (<code>-XX:MaxInlineSize=35</code>). Hot methods can go up to 325 bytes (<code>-XX:FreqInlineSize=325</code>).</li>
+</ul>
+
+<h4>2. Dead Code Elimination</h4>
+<p>If the JIT can prove a code path is never used, it removes the code entirely. This is why microbenchmarks without proper warmup give wrong results — the JIT eliminates everything that doesn't affect the result.</p>
+
+<h4>3. Loop Optimizations</h4>
+<ul>
+<li><strong>Loop unrolling:</strong> <code>for (i=0; i<4; i++) a[i]=i</code> → <code>a[0]=0; a[1]=1; a[2]=2; a[3]=3</code>. No loop overhead.</li>
+<li><strong>Loop vectorization:</strong> Uses SIMD CPU instructions to process multiple array elements in one CPU cycle.</li>
+<li><strong>Loop invariant code motion:</strong> Moves constant computations outside the loop.</li>
+</ul>
+
+<h4>4. Lock Coarsening</h4>
+<p>If a thread acquires/releases the same lock rapidly (e.g., in a loop), the JIT merges them into one larger synchronized block.</p>
+
+<h4>5. Intrinsics</h4>
+<p>Methods like <code>Math.sin()</code>, <code>Arrays.copyOf()</code>, <code>String.indexOf()</code> are replaced with hand-optimized native CPU instructions — faster than any Java implementation.</p>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Benchmarking without warmup. The JIT starts with interpretation, then C1, then C2. If you don't warm up, you're measuring interpreter speed — not peak performance. Always use JMH (Java Microbenchmark Harness) for benchmarks.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What JIT optimizations matter most?"</strong></p>
+<p>Method inlining is #1 — it eliminates call overhead and unlocks other optimizations. Then loop unrolling (reduces loop overhead), dead code elimination, lock coarsening, and intrinsics (Java methods replaced with native CPU instructions).</p>
+<p><em>If they dig deeper:</em> The inlining threshold is 35 bytes by default for cold methods, up to 325 bytes for hot methods. Tiered compilation (C1 → C2) gives fast startup <em>and</em> peak performance.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Inlining (#1) → DCE → loop unrolling/vectorization → lock coarsening → intrinsics. JIT makes Java fast. Always warm up before benchmarking.</div>
+</div>
+
+<!-- 11. Metaspace Internals -->
+<div class="c" id="metaspace">
+<h3><a href="#metaspace">11. Metaspace Internals</a></h3>
+<p class="def">Metaspace is like cloud storage that grows as needed — no more guessing the right closet size (PermGen). Native memory for class metadata since Java 8.</p>
+
+<div class="exp">
+<div class="analogy"><strong>Analogy:</strong> 📦 PermGen = fixed-size closet that overflows when you buy too many shoes (<code>OutOfMemoryError: PermGen space</code>). Metaspace = cloud storage — it grows automatically as you add more classes. Just set a max budget (<code>-XX:MaxMetaspaceSize</code>) to avoid runaway costs.</div>
+
+<h4>Why PermGen Was Replaced</h4>
+<ul>
+<li><strong>Fixed size:</strong> PermGen had a fixed max size (<code>-XX:MaxPermSize</code>). Apps loading many classes got the dreaded <code>OutOfMemoryError: PermGen space</code>.</li>
+<li><strong>Hard to tune:</strong> The right PermGen size was app-dependent and unpredictable.</li>
+<li><strong>Part of the Heap:</strong> PermGen was part of the Java heap, so its GC participated in Full GCs.</li>
+</ul>
+
+<h4>How Metaspace Works</h4>
+<ul>
+<li><strong>Native memory:</strong> Uses OS memory, not Java heap. Outside the GC's normal scope.</li>
+<li><strong>Automatic growth:</strong> Grows dynamically as more classes load. Grabs memory in ~1MB chunks from the OS.</li>
+<li><strong>Metaspace GC:</strong> When Metaspace can't grow (limit reached), JVM triggers a Full GC to unload unused classes.</li>
+<li><strong>No moving:</strong> Metadata is not compacted — avoids updating all Klass Pointers in existing objects.</li>
+</ul>
+
+<h4>What's in Metaspace</h4>
+<p>Class metadata (Klass structures), method bytecode, constant pool, annotations. The <code>java.lang.Class</code> objects themselves live on the Heap, not in Metaspace.</p>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Not setting <code>-XX:MaxMetaspaceSize</code>. While Metaspace grows dynamically, a class loading leak (common with Groovy, JSP, hot-reload) can eat all native memory and crash the OS.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "Why was PermGen replaced by Metaspace?"</strong></p>
+<p>PermGen was fixed-size heap memory — apps that loaded many classes got <code>OutOfMemoryError: PermGen space</code>. Metaspace uses native (OS) memory and grows dynamically, practically eliminating those OOM errors.</p>
+<p><em>If they dig deeper:</em> The <code>Class</code> objects themselves still live on the Heap, not Metaspace. Metaspace stores only the metadata (Klass structures, bytecode, constant pool). Always set <code>-XX:MaxMetaspaceSize</code> to prevent runaway growth from classloader leaks.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Metaspace = native memory for class metadata. Grows dynamically. No more PermGen OOM. Always set MaxMetaspaceSize to prevent leaks.</div>
+</div>
+
+<!-- 12. Direct Memory -->
+<div class="c" id="direct-memory">
+<h3><a href="#direct-memory">12. Direct Memory & Off-Heap Memory</a></h3>
+<p class="def">Direct memory = ordering takeout directly from the supplier (no kitchen storage). Off-heap = a secret warehouse the kitchen doesn't know about.</p>
+
+<div class="exp">
+<h4>Direct Memory (ByteBuffer.allocateDirect)</h4>
+<p>Allocates memory outside the JVM heap but still managed by the JVM. Counted against <code>-XX:MaxDirectMemorySize</code> (default = <code>-Xmx</code>).</p>
+<ul>
+<li><strong>Use case:</strong> High-performance I/O. NIO channels read/write directly to DirectByteBuffers without copying through the Java heap — <strong>zero-copy</strong>.</li>
+<li><strong>GC:</strong> The <code>DirectByteBuffer</code> object on the heap is small (just a pointer). When that is GC'd, the cleaner frees the native memory. But if DirectByteBuffer objects are GC'd slowly, you can get native OOM while the heap looks fine.</li>
+</ul>
+
+<h4>Off-Heap Memory (Unsafe / Libraries)</h4>
+<p>Memory via <code>Unsafe.allocateMemory()</code> or libraries like <strong>Netty, MapDB, Chronicle</strong>. The JVM has <strong>no idea</strong> this memory exists — completely outside the GC.</p>
+<ul>
+<li><strong>Use case:</strong> Massive caches (Ignite, Hazelcast), time-series databases, low-latency trading.</li>
+<li><strong>Risk:</strong> Manual management. No GC. No bounds checking. A leak here crashes the OS, not the JVM.</li>
+</ul>
+
+<div class="analogy"><strong>Analogy:</strong> 🍕 DirectByteBuffer = ordering takeout direct to your table (no kitchen storage — zero-copy). Off-Heap (Unsafe) = a secret warehouse under the restaurant — useful but if you lose the keys, nobody knows it exists.</div>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Creating many DirectByteBuffers without monitoring. The Java heap looks fine (small DirectByteBuffer objects), but native memory runs out. Track with NMT or <code>-XX:MaxDirectMemorySize</code>.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What's the difference between direct and off-heap memory?"</strong></p>
+<p>Direct memory (<code>ByteBuffer.allocateDirect</code>) is managed by the JVM — tracked and cleaned up when the DirectByteBuffer object is GC'd. Off-heap memory (<code>Unsafe</code>) is completely invisible to the JVM — you manage it manually with no GC, no bounds checking.</p>
+<p><em>If they dig deeper:</em> Direct memory enables zero-copy I/O — NIO channels read/write directly without copying through the Java heap. Great for high-throughput servers like Netty.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Direct = NIO (zero-copy I/O, JVM-managed). Off-Heap = Unsafe/lib (manual, invisible to GC). Both bypass the Java heap.</div>
+</div>
+
+<!-- 13. NMT -->
+<div class="c" id="nmt">
+<h3><a href="#nmt">13. Native Memory Tracking (NMT)</a></h3>
+<p class="def">NMT is like a bank statement for all memory the JVM uses outside the heap. Essential for "heap is fine but RSS keeps growing" problems.</p>
+
+<div class="exp">
+<div class="analogy"><strong>Analogy:</strong> 💳 Credit card bill — shows every category (Java Heap, Class, Thread, Code, GC) so you know exactly where native memory is going. Without NMT, you're guessing why the OS shows high memory usage while the Java heap looks healthy.</div>
+
+<h4>What NMT Shows</h4>
+<p>NMT tracks every native memory allocation made by the JVM, broken down by category:</p>
+<ul>
+<li><strong>Java Heap:</strong> The <code>-Xmx</code> allocation.</li>
+<li><strong>Class:</strong> Metaspace class metadata.</li>
+<li><strong>Thread:</strong> Stack memory (number of threads × stack size).</li>
+<li><strong>Code:</strong> JIT-compiled code cache.</li>
+<li><strong>GC:</strong> Data structures used by the garbage collector.</li>
+<li><strong>Compiler:</strong> JIT compiler's internal data.</li>
+<li><strong>Internal:</strong> JVM's own internal allocations.</li>
+<li><strong>Other:</strong> Unsafe allocations, DirectByteBuffers.</li>
+</ul>
+
+<h4>How to Use NMT</h4>
+<ul>
+<li>Enable with <code>-XX:NativeMemoryTracking=summary</code> or <code>=detail</code>.</li>
+<li>Check usage: <code>jcmd &lt;pid&gt; VM.native_memory summary</code>.</li>
+<li>Take baseline: <code>jcmd &lt;pid&gt; VM.native_memory baseline</code>.</li>
+<li>Diff later: <code>jcmd &lt;pid&gt; VM.native_memory summary.diff</code>.</li>
+<li><strong>Performance cost:</strong> ~5-10% overhead. Use <code>=summary</code> in staging, <code>=detail</code> for targeted debugging.</li>
+</ul>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Running NMT with <code>=detail</code> in production (overhead ~10%). Use <code>=summary</code> in production, save <code>=detail</code> for staging. Always take a baseline before assuming there's a leak.</div>
+</div>
+
+<div class="cw">
+<div class="ch"><span>NMT output example</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb">Native Memory Tracking:
+Total: reserved=8192MB, committed=4096MB
+- Java Heap (reserved=4096MB, committed=4096MB)
+- Class (reserved=128MB, committed=112MB)
+- Thread (reserved=256MB, committed=256MB)
+- Code (reserved=64MB, committed=48MB)
+- GC (reserved=96MB, committed=96MB)
+- Compiler (reserved=2MB, committed=2MB)
+- Internal (reserved=4MB, committed=4MB)
+- Other (reserved=12MB, committed=8MB)</pre>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "How do you find a native memory leak?"</strong></p>
+<p>Enable NMT with <code>-XX:NativeMemoryTracking=summary</code>, take a baseline with <code>jcmd &lt;pid&gt; VM.native_memory baseline</code>, run the app, then diff with <code>jcmd &lt;pid&gt; VM.native_memory summary.diff</code>. The diff shows exactly which category grew.</p>
+<p><em>If they dig deeper:</em> If "Other" is growing, it's likely DirectByteBuffers or Unsafe allocations. Switch to <code>=detail</code> mode to find the allocation site, but only in staging (high overhead).</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> NMT shows <em>native</em> memory by category. Essential for "heap is fine but RSS grows" issues. Baseline → run → diff to find leaks.</div>
+</div>
+
+<!-- 14. Monitoring & Troubleshooting -->
+<div class="c" id="monitoring">
+<h3><a href="#monitoring">14. JVM Monitoring & Troubleshooting</a></h3>
+<p class="def">When your Java app is sick, these are your diagnostic tools — stethoscope (thread dumps), X-ray (heap dumps), blood test (GC logs).</p>
+
+<div class="exp">
+<div class="analogy"><strong>Analogy:</strong> 🏥 Doctor visit — thread dump = ECG (heartbeat of each thread), heap dump = MRI (scan every object), GC log = blood test (GC health over time), CPU profile = stress test (which muscles are working hardest).</div>
+
+<h4>Heap Dumps</h4>
+<p>Snapshot of all objects on the heap. Use when: suspecting memory leaks, high heap usage, OOM errors.</p>
+<ul>
+<li>Take: <code>jmap -dump:live,format=b,file=heap.hprof &lt;pid&gt;</code> or <code>jcmd &lt;pid&gt; GC.heap_dump dump.hprof</code></li>
+<li>Auto on OOM: <code>-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/path/</code></li>
+<li>Analyze with: Eclipse MAT, VisualVM. Look for the "leak suspect" report.</li>
+</ul>
+
+<h4>Thread Dumps</h4>
+<p>Snapshot of all threads and their stack traces. Use when: app is stuck, high CPU, deadlock suspected.</p>
+<ul>
+<li>Take: <code>jcmd &lt;pid&gt; Thread.print</code> or <code>jstack &lt;pid&gt;</code></li>
+<li>Look for: BLOCKED threads (contention), RUNNABLE in unexpected places (infinite loops), DEADLOCK.</li>
+<li><strong>Take 3-5 dumps</strong> a few seconds apart to spot patterns.</li>
+</ul>
+
+<h4>GC Logs</h4>
+<p>Every GC event recorded. Use when: suspecting GC pauses, tuning GC.</p>
+<ul>
+<li>Enable: <code>-Xlog:gc*:file=gc.log:time,uptime,level</code> (Java 9+)</li>
+<li>Analyze with: GCeasy, GCViewer — chart pause times, throughput, flag recommendations.</li>
+</ul>
+
+<h4>CPU Profiling</h4>
+<p>Find which methods consume CPU. Use <strong>Async Profiler</strong> (open source, ~1% overhead). Produces flame graphs.</p>
+<ul>
+<li><code>profiler.sh -d 30 -f profile.svg &lt;pid&gt;</code></li>
+<li>Flame graph: wide bars = hot methods. Look for unexpected hot spots.</li>
+</ul>
+
+<h4>Common Production Issues</h4>
+<ul>
+<li><strong>Memory leak:</strong> Heap grows monotonically. Two heap dumps hours apart → diff them → find growing class.</li>
+<li><strong>CPU spike:</strong> Thread dumps + Async Profiler. Look for unexpected RUNNABLE threads.</li>
+<li><strong>High GC overhead:</strong> GC logs show >10-20% of total time. Increase heap or fix allocation pattern.</li>
+<li><strong>OutOfMemoryError:</strong> Check if it's heap, Metaspace, or native. Use NMT for native.</li>
+</ul>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Taking only one thread dump. A single dump might catch a thread in a harmless state. Take 3-5 dumps a few seconds apart to spot patterns — blocked threads, deadlocks, or infinite loops.</div>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "Your Java app is slow in production — what do you check first?"</strong></p>
+<p>Start with GC logs (is GC running >20% of total time?), then thread dumps (are threads blocked or in unexpected loops?), then a heap dump (is there a memory leak?). For continuous low-overhead monitoring, use JFR in production.</p>
+<p><em>If they dig deeper:</em> Async Profiler is the best CPU profiler — it shows flame graphs, works with async operations, and has only ~1% overhead. JFR can run continuously in production with just 1-2% overhead.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> Heap dumps (memory leaks) → jmap + MAT. Thread dumps (deadlock/stuck) → jstack. GC logs (pause analysis) → GCeasy. CPU profiling → Async Profiler.</div>
+</div>
+
+<!-- 15. JVM Tools -->
+<div class="c" id="tools">
+<h3><a href="#tools">15. JVM Tools — The Diagnostic Toolbox</a></h3>
+<p class="def">The JDK ships with a complete mechanic's toolkit — no extra downloads needed. jcmd is the modern Swiss Army knife.</p>
+
+<div class="exp">
+<div class="analogy"><strong>Analogy:</strong> 🔧 Swiss Army knife — each tool for a specific job. jcmd = the multi-tool that replaced most single-purpose tools. JFR+JMC = the diagnostic computer that mechanics plug into your car.</div>
+
+<h4>jcmd — Swiss Army Knife (Modern, Preferred)</h4>
+<p>Unified command replacing jstack, jmap, jstat for most use cases.</p>
+<ul>
+<li><code>jcmd &lt;pid&gt; Thread.print</code> — thread dump</li>
+<li><code>jcmd &lt;pid&gt; GC.heap_dump dump.hprof</code> — heap dump</li>
+<li><code>jcmd &lt;pid&gt; VM.flags</code> — all JVM flags in use</li>
+<li><code>jcmd &lt;pid&gt; VM.uptime</code> — how long the JVM has been running</li>
+<li><code>jcmd &lt;pid&gt; VM.version</code> — detailed JVM version</li>
+</ul>
+
+<h4>jstack — Thread Dumps (Legacy)</h4>
+<p>Prints Java thread stack traces. Deadlock detection, stuck threads.</p>
+<p><code>jstack &lt;pid&gt;</code> — but prefer <code>jcmd &lt;pid&gt; Thread.print</code> in modern JDK.</p>
+
+<h4>jmap — Heap Inspection (Legacy)</h4>
+<p>Heap summary or dump.</p>
+<ul>
+<li><code>jmap -heap &lt;pid&gt;</code> — quick heap config summary</li>
+<li><code>jmap -histo &lt;pid&gt;</code> — class histogram</li>
+<li><code>jmap -dump:live,format=b,file=dump.hprof &lt;pid&gt;</code> — prefer <code>jcmd &lt;pid&gt; GC.heap_dump</code></li>
+</ul>
+
+<h4>jstat — GC Statistics</h4>
+<p>Real-time GC metrics. Very low overhead.</p>
+<ul>
+<li><code>jstat -gc &lt;pid&gt; 1s</code> — GC stats every second</li>
+<li><code>jstat -gcutil &lt;pid&gt; 1s</code> — percentage usage per generation</li>
+</ul>
+
+<h4>JFR (Java Flight Recorder)</h4>
+<p>Low-overhead (1-2%) continuous profiler built into the JVM. Records GC, method sampling, allocations, IO, exceptions, thread sleeps.</p>
+<ul>
+<li>Start: <code>jcmd &lt;pid&gt; JFR.start duration=60s filename=recording.jfr</code></li>
+<li>Analyze with: JDK Mission Control (JMC) or IntelliJ profiler.</li>
+</ul>
+
+<h4>JMC (Java Mission Control)</h4>
+<p>GUI for analyzing JFR recordings. Flame graphs, GC timelines, heap histograms, event rates. The most powerful JVM analysis tool.</p>
+
+<div class="analogy" style="border-left-color:#ef4444;background:rgba(239,68,68,0.06)"><strong>⚠️ Common Mistake:</strong> Using deprecated tools. <code>jstack</code> and <code>jmap</code> are deprecated in modern JDK — prefer <code>jcmd &lt;pid&gt; Thread.print</code> and <code>jcmd &lt;pid&gt; GC.heap_dump</code> instead. <code>jcmd</code> is the unified replacement.</div>
+</div>
+
+<div class="cw">
+<div class="ch"><span>Quick diagnostics command</span><button class="cp" onclick="copyCode(this)">Copy</button></div>
+<pre class="cb"># Find your Java process
+jps -lv
+
+# Quick health check (run these when troubleshooting)
+jcmd &lt;pid&gt; VM.uptime
+jcmd &lt;pid&gt; VM.flags
+jstat -gcutil &lt;pid&gt; 1s 10
+
+# Full diagnostics
+jcmd &lt;pid&gt; Thread.print &gt; threaddump.txt
+jcmd &lt;pid&gt; GC.heap_dump dump.hprof
+jcmd &lt;pid&gt; JFR.start duration=60s filename=problem.jfr</pre>
+</div>
+
+<div class="tip">
+<div class="tip-t">💡 Interview Answer</div>
+<p><strong>Q: "What JDK tools do you use daily?"</strong></p>
+<p><code>jcmd</code> for everything (thread dumps, heap dumps, VM flags), <code>jstat</code> for real-time GC stats, and JFR+JMC for production profiling. All ship with the JDK — no external downloads.</p>
+<p><em>If they dig deeper:</em> JFR has only 1-2% overhead and can run continuously in production. Use JMC to analyze recordings for flame graphs, GC timelines, and allocation bottlenecks. Prefer <code>jcmd</code> over the deprecated <code>jstack</code>/<code>jmap</code>.</p>
+</div>
+
+<div class="ta"><strong>Key:</strong> jcmd (everything), jstat (GC), JFR+JMC (deep profiling). Prefer jcmd over legacy jstack/jmap.</div>
+</div>
+
+<!-- █████████████████████████████████████████ -->
+<!-- ███  LEARNING PATH                    ███ -->
+<!-- █████████████████████████████████████████ -->
+
+<h2 class="sh" id="learning-path">Recommended Learning Path <span class="bdg b-basic">Roadmap</span></h2>
+
+<p style="color:var(--txt2);margin-bottom:24px">A practical progression from fundamentals to advanced topics, optimized for interview preparation and production knowledge. Master these in order.</p>
+
+<div class="lpg">
+<div class="lp-c"><div class="sn">1</div><h4>Memory Areas</h4><p>Heap, Stack, Metaspace — where does data live?</p></div>
+<div class="lp-c"><div class="sn">2</div><h4>Stack vs Heap</h4><p>What goes where and why it matters</p></div>
+<div class="lp-c"><div class="sn">3</div><h4>Class Loading</h4><p>Parent delegation, linking, initialization</p></div>
+<div class="lp-c"><div class="sn">4</div><h4>Object Creation</h4><p>Load → allocate → zero → header → constructor</p></div>
+<div class="lp-c"><div class="sn">5</div><h4>String Pool</h4><p>Interning and memory optimization</p></div>
+<div class="lp-c"><div class="sn">6</div><h4>GC Fundamentals</h4><p>Generations, algorithms, and tuning</p></div>
+<div class="lp-c"><div class="sn">7</div><h4>JMM & Concurrency</h4><p>volatile, synchronized, happens-before</p></div>
+<div class="lp-c"><div class="sn">8</div><h4>JIT Compiler</h4><p>Interpreter → C1 → C2, inlining, escape analysis</p></div>
+<div class="lp-c"><div class="sn">9</div><h4>G1 / ZGC</h4><p>Modern GC internals</p></div>
+<div class="lp-c"><div class="sn">10</div><h4>Monitoring & Tuning</h4><p>Heap dumps, thread dumps, JFR, GC logs</p></div>
+</div>
+
+</main>
+</div>
+
+<button class="btt" id="btt" aria-label="Back to top">↑</button>
+
+<footer class="ft">JVM Deep Dive — Interview Preparation Guide</footer>
+
+<script>
+const pbar=document.getElementById('pbar');
+window.addEventListener('scroll',()=>{
+const s=window.scrollY,d=document.documentElement.scrollHeight-window.innerHeight;
+pbar.style.width=(d>0?(s/d)*100:0)+'%';
+});
+
+const links=document.querySelectorAll('.sb-l');
+const cards=document.querySelectorAll('.c');
+const secs=[];
+cards.forEach(c=>{const i=c.getAttribute('id');if(i)secs.push(document.getElementById(i));});
+
+function updateLink(){
+let cur='';const pos=window.scrollY+120;
+secs.forEach(s=>{if(s&&s.offsetTop<=pos)cur=s.getAttribute('id');});
+links.forEach(l=>{l.classList.remove('act');if(l.getAttribute('href')==='#'+cur)l.classList.add('act');});
+}
+window.addEventListener('scroll',updateLink);
+
+function reveal(){
+cards.forEach(c=>{if(c.getBoundingClientRect().top<window.innerHeight-60)c.classList.add('vis');});
+}
+window.addEventListener('scroll',reveal);
+window.addEventListener('load',reveal);
+setTimeout(reveal,100);
+
+document.getElementById('srch').addEventListener('input',function(){
+const q=this.value.toLowerCase().trim();
+cards.forEach(c=>{c.classList.toggle('hidden',!!q&&!c.textContent.toLowerCase().includes(q));});
+});
+
+document.querySelectorAll('.sb-gt').forEach(btn=>{
+btn.addEventListener('click',function(){
+const g=this.nextElementSibling,ic=this.querySelector('.ti'),e=this.getAttribute('aria-expanded')==='true';
+this.setAttribute('aria-expanded',!e);
+g.classList.toggle('cd');
+ic.textContent=e?'+':'−';
+});
+});
+
+function copyCode(btn){
+const code=btn.closest('.cw').querySelector('.cb').textContent;
+navigator.clipboard.writeText(code).then(()=>{
+btn.textContent='Copied!';btn.classList.add('done');
+setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('done');},2000);
+});
+}
+
+const btt=document.getElementById('btt');
+window.addEventListener('scroll',()=>btt.classList.toggle('vis',window.scrollY>400));
+btt.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+</script>
+</body>
+</html>
